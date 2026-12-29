@@ -10,16 +10,13 @@ load_dotenv(BASE_DIR / ".env")
 
 # Fail closed: if DJANGO_DEBUG is not set, run as production (0). .env.example sets 1 for local work.
 DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-insecure-key")
-if not DEBUG and SECRET_KEY == "dev-only-insecure-key":
-    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY when DJANGO_DEBUG=0")
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("Set DJANGO_SECRET_KEY")
 ALLOWED_HOSTS = [
-    h.strip()
-    for h in os.environ.get(
-        "DJANGO_ALLOWED_HOSTS",
-        "nilamtech.onrender.com,localhost,127.0.0.1"
-    ).split(",")
-    if h.strip()
+    "nilamtech.onrender.com",
+    "localhost",
+    "127.0.0.1",
 ]
 CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
 # Vercel sets VERCEL_URL per deployment (including previews); trust it automatically when present.
