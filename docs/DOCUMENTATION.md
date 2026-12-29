@@ -502,8 +502,12 @@ text in `home.html`.
 **Rule-based assistant** (`market/chatbot.py`, `AssistantView`, `assistant.html`, the chat widget in
 `base.html`, and the assistant block in `app.js`): there is no AI service and no conversation storage. `answer()`
 lower-cases the question, checks it against ordered keyword/pattern rules (greeting, privacy/unsubscribe, contact,
-SMS registration, crop facts, district/soil picks, covered crops, how-it-works) and falls back to a polite "did not
-understand" message. Crop picks are read live from the latest `ForecastRun` through `picks.picks_for()`, so they
+crop facts, district/soil picks, covered crops, then short registration help for every step and field — phone,
+name, language, district, village, land, soil, water, crops, terms, after-register and account edits — then
+help/menu, registration overview and how-it-works) and falls back to a polite "did not understand" message.
+Answers are kept short (a few lines, with bullets where useful). Questions in Tamil script are answered in Tamil
+from the `MESSAGES` table (each intent has `en` and `ta` text; Tamil suggestions are offered too), and English
+keywords still work. Crop picks are read live from the latest `ForecastRun` through `picks.picks_for()`, so they
 always match the home page. District aliases come from `districts.ALIASES`; soil words are mapped in
 `chatbot.SOIL_WORDS`. Replies never include names or phone numbers and never expose `/staff/` or `/admin/` links.
 Questions longer than 500 characters are rejected. Nothing is written to the database, which keeps the assistant
@@ -946,10 +950,11 @@ Be upfront about these in the demo.
    [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
    deletion/retention process. The monthly pipeline (`run_forecasts`, `send_alerts`) needs numpy/statsmodels/twilio
    and is meant to run from a PC or CI, not from the Vercel web function.
-10. **Website text is English only.** Only SMS is bilingual. A language switch for the site was left
-   out because it would not work yet. The assistant (`/assistant/`) is rule-based, English-only, and knows
-   only the topics listed in `market/chatbot.py` (picks, crops, how forecasts work, SMS, privacy/contact);
-   it is not a general-purpose AI and cannot change accounts.
+10. **Website pages are English only.** Only SMS and the assistant are bilingual: the assistant replies in
+   Tamil when the question is typed in Tamil script (or asks for Tamil). The rest of the site has no language
+   switch yet. The assistant (`/assistant/`) is rule-based and knows only the topics listed in
+   `market/chatbot.py` (registration help, picks, crops, how forecasts work, SMS, privacy/contact); it is not a
+   general-purpose AI and cannot change accounts.
 11. **Display preferences are per browser/device** (`localStorage`), not per account, and the buttons need
     JavaScript; with no saved choice the site follows the OS dark-mode and higher-contrast settings.
 12. **Terms re-acceptance** after a version bump is not implemented.

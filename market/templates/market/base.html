@@ -142,12 +142,13 @@
         <button type="button" class="chat-close" data-chat-close aria-label="Close assistant">&times;</button>
       </header>
       <div class="chat-log" data-chat-log role="log" aria-live="polite" aria-atomic="false">
-        <div class="chat-msg chat-msg--bot">Hello! Ask me about this season&rsquo;s crop picks for your district and soil, how the forecast works, SMS alerts, or deleting your data.</div>
+        <div class="chat-msg chat-msg--bot">Hello! Ask me about registration (steps, phone, district, soil, terms), SMS alerts, crop picks or forecasts. Type &ldquo;help&rdquo; to see topics. Tamil questions are welcome.</div>
       </div>
       <div class="chat-chips" data-chat-chips>
-        <button type="button" data-chat-suggest="Best crops for my district">Best crops for my district</button>
-        <button type="button" data-chat-suggest="How does NilamTech work?">How does it work?</button>
-        <button type="button" data-chat-suggest="How do I get SMS alerts?">SMS alerts</button>
+        <button type="button" data-chat-suggest="How do I register?">How to register</button>
+        <button type="button" data-chat-suggest="What is the phone number format?">Phone number</button>
+        <button type="button" data-chat-suggest="Which district do I choose?">District</button>
+        <button type="button" data-chat-suggest="Best crops for my district">Best crops</button>
         <button type="button" data-chat-suggest="How do I stop SMS or delete my data?">Stop SMS / delete data</button>
       </div>
       <form class="chat-form" method="post" action="{% url 'market:assistant' %}" data-chat-form>

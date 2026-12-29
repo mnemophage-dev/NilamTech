@@ -127,6 +127,54 @@ class RuleEngineTests(ChatbotFixtureMixin, TestCase):
         self.assertEqual(before, after)
 
 
+class RegistrationHelpTests(ChatbotFixtureMixin, TestCase):
+    def test_short_keyword_triggers_help_and_registration(self):
+        r = chatbot.answer("help")
+        self.assertEqual(r["intent"], "help")
+        self.assertIn("Registration", r["reply"])
+        for question in ("how register", "how to register", "register", "sign up", "steps"):
+            r = chatbot.answer(question)
+            self.assertEqual(r["intent"], "register", question)
+            self.assertIn("/register/", r["reply"])
+            self.assertLess(len(r["reply"].splitlines()), 7)
+
+    def test_every_registration_field_has_a_short_answer(self):
+        cases = {
+            "What is the phone number format?": ("register_phone", "10-digit"),
+            "Which district do I choose?": ("register_district", "Tamil Nadu"),
+            "Is village required?": ("register_village", "optional"),
+            "How much land should I enter?": ("register_land", "acres"),
+            "Which soil type?": ("register_soil", "Not sure"),
+            "What water source?": ("register_irrigation", "water source"),
+            "Which crops should I tick?": ("register_crops", "optional"),
+            "What do the terms checkboxes mean?": ("register_terms", "SMS alerts"),
+            "Step 1": ("register_step1", "About you"),
+            "Step 2": ("register_step2", "Your land"),
+            "Step 3": ("register_step3", "Terms and consent"),
+            "What happens after registering?": ("after_register", "confirmation"),
+            "My number is already registered": ("account_edit", "footer"),
+        }
+        for question, (intent, text) in cases.items():
+            r = chatbot.answer(question)
+            self.assertEqual(r["intent"], intent, question)
+            self.assertIn(text, r["reply"], question)
+            self.assertLess(len(r["reply"].splitlines()), 7, question)   # short, not paragraphs
+
+    def test_soil_and_crop_questions_still_go_to_the_right_intent(self):
+        self.assertEqual(chatbot.answer("Which soil is best for ragi?")["intent"], "crop")
+        self.assertEqual(chatbot.answer("What crops do you cover?")["intent"], "crops")
+
+    def test_tamil_questions_get_tamil_answers(self):
+        for question in ("எப்படி பதிவு செய்வது?", "மொபைல் எண்", "மாவட்டம்", "மண்", "உதவி"):
+            r = chatbot.answer(question)
+            self.assertRegex(r["reply"], r"[\u0b80-\u0bff]", question)
+            self.assertLess(len(r["reply"].splitlines()), 8, question)
+        self.assertEqual(chatbot.answer("எப்படி பதிவு செய்வது?")["intent"], "register")
+        self.assertEqual(chatbot.answer("மொபைல் எண்")["intent"], "register_phone")
+        self.assertEqual(chatbot.answer("உதவி")["intent"], "help")
+        self.assertTrue(all("\u0b80" <= s[0] <= "\u0bff" for s in chatbot.answer("மண்")["suggestions"]))
+
+
 class AssistantViewTests(ChatbotFixtureMixin, TestCase):
     def test_get_page_shows_welcome_form_and_quick_questions(self):
         r = self.client.get("/assistant/")

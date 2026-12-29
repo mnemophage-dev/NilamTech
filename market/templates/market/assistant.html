@@ -5,7 +5,7 @@
 <div class="page-banner"><div class="container">
   <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Assistant</p>
   <h1>Ask NilamTech</h1>
-  <p>A rule-based helper for questions about forecasts, crop picks, SMS alerts and your data. It does not store your conversation.</p>
+  <p>A short-answer helper for registration, SMS alerts, crop picks, forecasts and your data. Ask in English or Tamil. It does not store your conversation.</p>
 </div></div>
 
 <section class="section"><div class="container assistant-page">
@@ -17,8 +17,8 @@
     {% csrf_token %}
     <div class="field">
       <label for="assistant-question">Your question</label>
-      <input id="assistant-question" type="text" name="message" maxlength="500" value="{{ question }}" autocomplete="off" placeholder="e.g. Best crops in Salem on red soil" required>
-      <p class="help">Keep it short and simple, for example &ldquo;Tell me about Ragi&rdquo;. Never include passwords or OTPs.</p>
+      <input id="assistant-question" type="text" name="message" maxlength="500" value="{{ question }}" autocomplete="off" placeholder="e.g. How do I register?" required>
+      <p class="help">Keep it short: &ldquo;help&rdquo;, &ldquo;how to register&rdquo;, &ldquo;phone number&rdquo;, &ldquo;district&rdquo;, &ldquo;soil&rdquo;, &ldquo;terms&rdquo;, or ask in Tamil. Never include passwords or OTPs.</p>
     </div>
     <button class="btn" type="submit">Ask</button>
   </form>
