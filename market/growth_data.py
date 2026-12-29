@@ -21,8 +21,6 @@ CROP_INFO = {
     "Paddy(Basmati)": (135, "Paddy (Basmati)", "நெல் (பாஸ்மதி)"),
     "Ragi(Finger Millet)": (110, "Ragi (Finger Millet)", "கேழ்வரகு"),
     "Sweet Corn": (75, "Sweet Corn", "இனிப்பு மக்காச்சோளம்"),
-    # pulses (whole grain). Processed dals, beans and green peas are deliberately NOT listed:
-    # they are not field-crop commodities we can match to a sowing calendar.
     "Black Gram(Urd Beans)(Whole)": (70, "Black Gram (Urad)", "உளுந்து"),
     "Green Gram(Moong)(Whole)": (65, "Green Gram (Moong)", "பாசிப்பயறு"),
     "Red gram/Arhar/Tur(whole)": (165, "Red Gram (Tur)", "துவரை"),
