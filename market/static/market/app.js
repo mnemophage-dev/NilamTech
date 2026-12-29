@@ -81,7 +81,7 @@
     var dots = slides.map(function (_, i) {
       var d = document.createElement("button");
       d.type = "button"; d.setAttribute("aria-label", "Go to slide " + (i + 1));
-      d.addEventListener("click", function () { go(i); restart(); });
+      d.addEventListener("click", function () { go(i); start(); });
       dotsBox.appendChild(d); return d;
     });
     function go(i) {
@@ -94,14 +94,13 @@
     }
     function stop() { clearInterval(timer); timer = null; }
     function start() { stop(); if (playing) timer = setInterval(function () { if (document.documentElement.getAttribute("data-reader") === "on") return; go(idx + 1); }, DELAY); }
-    function restart() { start(); }
     function setPlaying(p) {
       playing = p; pauseBtn.textContent = p ? "Pause" : "Play";
       pauseBtn.setAttribute("aria-label", p ? "Pause slideshow" : "Play slideshow");
       live.setAttribute("aria-live", p ? "off" : "polite"); start();
     }
-    $("[data-hero-prev]", hero).addEventListener("click", function () { go(idx - 1); restart(); });
-    $("[data-hero-next]", hero).addEventListener("click", function () { go(idx + 1); restart(); });
+    $("[data-hero-prev]", hero).addEventListener("click", function () { go(idx - 1); start(); });
+    $("[data-hero-next]", hero).addEventListener("click", function () { go(idx + 1); start(); });
     pauseBtn.addEventListener("click", function () { setPlaying(!playing); });
     hero.addEventListener("mouseenter", stop);
     hero.addEventListener("mouseleave", start);

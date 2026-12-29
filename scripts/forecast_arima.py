@@ -29,7 +29,6 @@ if __name__ == "__main__":
     args = ap.parse_args()
 
     df = pd.read_csv(args.input, parse_dates=["month"])
-    df = df.rename(columns={"modal_price_rs_per_quintal": "modal_price_rs_per_quintal"})
     results, skipped, dataset_end = forecast_all(df, args.horizon, args.min_obs, args.max_stale_months,
                                                  args.max_gap, workers=args.workers)
 

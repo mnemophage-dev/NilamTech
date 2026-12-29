@@ -13,8 +13,6 @@ Method per series and per metric:
   4. Forecast `horizon` months with an 80% interval
   5. Backtest: re-select + fit on all but the last 6 months, report MAPE on those 6
 """
-from __future__ import annotations
-
 import math
 import warnings
 from dataclasses import dataclass, field

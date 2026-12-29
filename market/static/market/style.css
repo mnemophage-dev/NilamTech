@@ -5,7 +5,7 @@
    --heading/--link/--ink/--muted are text, --white/--light are surfaces, --navy/--navy-dark
    stay dark bars in every theme (they are background colours, not text colours). */
 :root {
-  --navy: #0b2c6f; --navy-dark: #071d4a; --blue: #1a4fb4;
+  --navy: #0b2c6f; --navy-dark: #071d4a;
   --green: #1f7a3d; --green-dark: #15592c; --saffron: #f2a21d;
   --ink: #1c2433; --muted: #566177; --line: #dbe2ef; --light: #f2f5fa; --white: #fff;
   --heading: #0b2c6f; --link: #1a4fb4; --brand-accent: #1f7a3d;
@@ -156,9 +156,6 @@ p { margin: 0 0 1em; }
 .heading { margin-bottom: 1.6rem; }
 .heading h2 { font-size: 1.6rem; margin-bottom: .45rem; }
 .heading::after { content: ""; display: block; width: 64px; height: 4px; background: var(--saffron); border-radius: 2px; }
-.heading--center { text-align: center; } .heading--center::after { margin-inline: auto; }
-.viewall { font: 600 .88rem var(--font-head); text-decoration: none; color: var(--link); }
-.viewall:hover { text-decoration: underline; }
 .grid-8-4 { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; align-items: start; }
 .lead { font-size: 1.08rem; max-width: 68ch; }
 .grid-8-4 > *, .teaser > *, .explain-grid > * { min-width: 0; }
@@ -513,7 +510,7 @@ html[data-reader="on"] {
   --pill-ok-bg: #e5e6cf; --pill-ok-fg: #2f4a1e; --pill-ok-line: #9aa87a;
   --pill-bad-bg: #f3dfd6; --pill-bad-fg: #8a1f14; --pill-bad-line: #c99a8a;
   --track: #e3d9c2; --positive: #1f5a2c; --danger: #8a1f14; --saffron: #b9770e;
-  --navy: #3b3127; --navy-dark: #2a2219; --blue: #3b3127;
+  --navy: #3b3127; --navy-dark: #2a2219;
   --shadow: none;
   --font-head: Georgia, "Iowan Old Style", "Palatino Linotype", "Noto Serif Tamil", serif;
   --font-body: Georgia, "Iowan Old Style", "Palatino Linotype", "Noto Serif Tamil", serif;
@@ -571,7 +568,7 @@ html[data-reader="on"] .draw .band { opacity: .16; }
 
 html[data-contrast="high"] {
   color-scheme: light;
-  --navy: #000; --navy-dark: #000; --blue: #000; --green: #000; --green-dark: #000;
+  --navy: #000; --navy-dark: #000; --green: #000; --green-dark: #000;
   --saffron: #ffd400; --ink: #000; --muted: #000; --line: #000; --light: #fff; --white: #fff;
   --heading: #000; --link: #0000cc; --brand-accent: #000;
   --field-bg: #fff; --field-border: #000; --row-hover: #fff;

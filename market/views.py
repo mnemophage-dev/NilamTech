@@ -111,7 +111,7 @@ class AssistantView(TemplateView):
 
 @require_GET
 def purge_expired_task(request):
-    """Vercel Cron target: run `purge_expired_data` once a day.
+    """Scheduler target (Render Cron Job or external cron): run `purge_expired_data` once a day.
 
     Disabled (404) unless CRON_SECRET is set, and the caller must send
     ``Authorization: Bearer <CRON_SECRET>``. Returns a small JSON summary, never data rows.
