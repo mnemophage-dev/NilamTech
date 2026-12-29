@@ -1,0 +1,149 @@
+{% extends "market/base.html" %}
+{% block title %}How NilamTech works, in plain words - NilamTech{% endblock %}
+{% block description %}How NilamTech turns past mandi prices into a planting suggestion, using a method called ARIMA, explained without jargon.{% endblock %}
+{% block content %}
+<div class="page-banner"><div class="container">
+  <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / How it works</p>
+  <h1>How NilamTech works, in plain words</h1>
+  <p>No statistics needed. This page explains how we get from old mandi prices to a message on your phone, and where the method can go wrong.</p>
+</div></div>
+
+<section class="section"><div class="container">
+  <nav class="toc" aria-label="On this page">
+    <a href="#idea">The idea</a><a href="#arima">What is ARIMA?</a><a href="#settings">How the model is chosen</a>
+    <a href="#advice">From forecast to advice</a><a href="#trust">How sure are we?</a><a href="#limits">What we cannot predict</a><a href="#words">Words we use</a>
+  </nav>
+
+  <div class="explain-grid">
+    <div class="prose">
+      <h2 id="idea">The idea in one paragraph</h2>
+      <p>A farmer who plants today sells months later. So the price that matters is the price at <em>harvest</em>, not today's. NilamTech looks at how the price of each crop moved month by month in the past, finds the pattern, and carries that pattern forward to guess the price at harvest time. If a crop is expected to sell clearly above its usual price, we text you.</p>
+      <div class="callout"><p>Think of how an experienced trader thinks: "Prices have been climbing for three months, and last month came in higher than I expected, so next month will probably be higher still." A forecasting model does the same thing, but with every month of data we have and with careful arithmetic instead of gut feeling.</p></div>
+
+      <h2 id="arima">What is ARIMA?</h2>
+      <p>ARIMA is the name of the forecasting method we use. It is a long name for three simple habits of thought. Pick a tab to see each one.</p>
+
+      <div class="tabs" data-tabs>
+        <div class="tabs__list" role="tablist" aria-label="The three ideas inside ARIMA">
+          <button role="tab" id="tab-ar" aria-controls="panel-ar" type="button">Recent months echo<small>the "AR" part</small></button>
+          <button role="tab" id="tab-i" aria-controls="panel-i" type="button">Look at changes<small>the "I" part</small></button>
+          <button role="tab" id="tab-ma" aria-controls="panel-ma" type="button">Learn from misses<small>the "MA" part</small></button>
+        </div>
+
+        <div class="tabs__panel" role="tabpanel" id="panel-ar" aria-labelledby="tab-ar">
+          <div>
+            <h3>Recent months echo into the next one</h3>
+            <p>Prices have momentum. If ragi was dear in the last two months, it is more likely to be dear next month than to suddenly crash. The model measures how strongly the last few months "echo" forward, and uses that to guess the next month.</p>
+            <p class="muted"><strong>Technical name:</strong> AutoRegressive (AR).</p>
+          </div>
+          <svg viewBox="0 0 260 190" role="img" aria-label="A rising price line continuing upward as a dashed line">
+            <path class="pl" data-anim d="M20 120 L50 110 L80 96 L110 88 L140 80 L170 72"/>
+            <path class="pg" d="M170 72 L200 64 L230 58"/>
+            <circle class="pd" cx="170" cy="72" r="4"/>
+            <text x="20" y="160">Past months</text><text x="176" y="50">Next months</text>
+          </svg>
+        </div>
+
+        <div class="tabs__panel" role="tabpanel" id="panel-i" aria-labelledby="tab-i" hidden>
+          <div>
+            <h3>Look at the changes, not the price itself</h3>
+            <p>Over the years, prices tend to drift upward because of rising costs. If we studied the raw price, that drift would fool the model. So when the data shows such a drift, we study <em>how much the price changed each month</em> instead. That change is steadier and easier to predict.</p>
+            <p class="muted"><strong>Technical name:</strong> Integrated (I), also called "differencing". We run a standard test to decide whether it is needed, and apply it at most twice.</p>
+          </div>
+          <svg viewBox="0 0 260 190" role="img" aria-label="A steadily rising line on top and a flat line of monthly changes below">
+            <path class="pl" data-anim d="M20 150 L50 140 L80 128 L110 116 L140 104 L170 92 L200 80 L230 68" transform="translate(0,-40)"/>
+            <path class="ps" data-anim d="M20 170 L50 168 L80 172 L110 169 L140 171 L170 168 L200 170 L230 171" transform="translate(0,-6)"/>
+            <text x="20" y="22">Price: keeps drifting up</text><text x="20" y="186">Monthly change: steady</text>
+          </svg>
+        </div>
+
+        <div class="tabs__panel" role="tabpanel" id="panel-ma" aria-labelledby="tab-ma" hidden>
+          <div>
+            <h3>Learn from recent misses</h3>
+            <p>Every forecast is a little off. If the model guessed too low last month, it nudges next month's guess up a bit, and the other way round. It keeps a short memory of its own recent mistakes and corrects for them, like a farmer who says "I underestimated the rain last year, so this year I will allow more".</p>
+            <p class="muted"><strong>Technical name:</strong> Moving Average (MA).</p>
+          </div>
+          <svg viewBox="0 70 260 120" role="img" aria-label="A dashed guess line and a wobbly actual line with small gaps between them">
+            <path class="pl" data-anim d="M20 96 L60 108 L100 86 L140 98 L180 84"/>
+            <path class="pg" d="M20 100 L60 96 L100 92 L140 90 L180 88"/>
+            <path class="ps" d="M60 96 V108 M100 92 V86 M140 90 V98 M180 88 V84" style="stroke-width:5"/>
+            <text x="20" y="150">Blue: what happened. Green: our guess.</text><text x="20" y="168">Orange: the miss we learn from.</text>
+          </svg>
+        </div>
+      </div>
+
+      <p>Put together: <strong>Auto-Regressive + Integrated + Moving Average = ARIMA.</strong> The model decides how much weight each of the three habits deserves, separately for every crop, because ragi and paddy do not behave alike.</p>
+
+      <h2 id="settings">How the model is chosen for each crop</h2>
+      <ol>
+        <li><strong>We prepare the data.</strong> For each crop and each district we build a month-by-month list of the most common (modal) price. We also build one Tamil Nadu-wide list by combining all districts (prices averaged, weighted by how much arrived). Months that are still incomplete are left out, and obvious data slips (a price less than half or more than double its neighbouring months) are removed. Short gaps of up to two missing months are filled by drawing a straight line between the months either side. A series needs at least three years (36 months) of usable data, otherwise we do not forecast it. That is why some crops, and many districts, do not get their own forecast.</li>
+        <li><strong>We test for drift.</strong> A standard statistical test tells us whether the prices drift over time, and so whether to look at monthly changes (the "I" habit).</li>
+        <li><strong>We try 16 combinations.</strong> The model can lean on the last 0, 1, 2 or 3 months (echo) and on the last 0, 1, 2 or 3 misses (learning). That is 4 &times; 4 = 16 possible recipes. We fit all 16 to the crop's history.</li>
+        <li><strong>We keep the best recipe.</strong> "Best" does not mean "fits the past perfectly". We use a score called AIC that rewards matching the past but penalises needless complication, because an over-fitted model memorises old quirks and forecasts badly. The lowest score wins.</li>
+        <li><strong>We forecast 12 months ahead</strong>, with a range around each month (see "How sure are we?").</li>
+      </ol>
+
+      <h2 id="advice">From forecast to advice</h2>
+      <p>A price forecast alone does not tell you what to plant. It has to be lined up with your calendar and your land. For every crop, in every area that has a forecast, we do this:</p>
+      <ol>
+        <li><strong>List the sowing months that make sense.</strong> We look at the next three months in which you could sow, starting about a month from now, and keep only the months in which the crop is normally sown (for example Kuruvai or Samba for paddy, or the summer season for maize).</li>
+        <li><strong>Find the harvest month</strong> for each: we add the crop's usual growing time, rounded up to whole months.</li>
+        <li><strong>Look up the expected price</strong> in each harvest month.</li>
+        <li><strong>Compare with normal.</strong> We compare it with the average price of the last 12 months, and keep the best sowing month for each crop.</li>
+        <li><strong>Recommend only clear winners.</strong> A crop is suggested only if the expected price is at least 5% above that average. Crops are ranked best first, separately for every district.</li>
+        <li><strong>Fit it to your land.</strong> If you tell us your soil, we leave out crops that grow poorly on it.</li>
+        <li><strong>Use the nearest forecast.</strong> If your district has its own forecast, you get that. If it does not have enough market history yet, you get the Tamil Nadu-wide picks instead, and we tell you so.</li>
+      </ol>
+      <h3>A worked example (made-up numbers)</h3>
+      <table class="example">
+        <tbody>
+          <tr><th scope="row">Crop and growing time</th><td>Ragi, about 110 days</td></tr>
+          <tr><th scope="row">Latest data we have</th><td>October</td></tr>
+          <tr><th scope="row">First forecast month, then earliest sowing month</th><td>November, so sowing from December</td></tr>
+          <tr><th scope="row">Is December a sowing month for this crop?</th><td>Yes: irrigated ragi is sown December to February (Margazhi-Thai)</td></tr>
+          <tr><th scope="row">Harvest month (110 days is 3.7 months, rounded up to 4)</th><td>April</td></tr>
+          <tr><th scope="row">Average price over the last 12 months</th><td>&#8377;3,000 per quintal</td></tr>
+          <tr><th scope="row">Forecast price in April</th><td>&#8377;3,300 per quintal</td></tr>
+          <tr><th scope="row">Difference</th><td>+10%, which is above 5%, so ragi is recommended</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="trust">How sure are we?</h2>
+      <p><strong>The shaded range.</strong> Every forecast comes with a range. In the picture on this page, the green dashed line is our best guess and the shaded area is the range. The model's own estimate is that about 4 times out of 5 the real price should land inside it, provided the future behaves roughly like the past. The range gets wider the further ahead we look, because far-off months are harder to guess.</p>
+      <p><strong>The test score.</strong> To check ourselves, we hide the most recent 6 months of prices, forecast them, and compare with what really happened. The average size of the miss is shown on the home page as "past test miss". A smaller number is better. Please remember that a good score on the past is not a promise about the future.</p>
+
+      <h2 id="limits">What we cannot predict</h2>
+      <div class="callout callout--danger"><p><strong>A forecast is a careful guess, not a promise.</strong> NilamTech is not responsible for any loss that follows from relying on it. See the <a href="{% url 'market:terms' %}">terms and disclaimers</a>.</p></div>
+      <ul>
+        <li><strong>Weather and disease.</strong> The model never sees rain, drought, floods, pests or disease. It only sees prices.</li>
+        <li><strong>Government decisions.</strong> Changes in support prices, export or import rules and stock limits can move prices overnight.</li>
+        <li><strong>Everyone planting the same thing.</strong> If many farmers act on the same advice, supply rises and the price can fall by harvest. The model cannot see that crowd.</li>
+        <li><strong>Yearly seasons.</strong> Our current model does not specifically learn repeating yearly patterns, such as festival demand or the post-harvest glut. We plan to test a seasonal version.</li>
+        <li><strong>Approximate growing times, sowing months and soils.</strong> The days a crop takes to grow, the months it is normally sown and the soils it prefers are typical figures for Tamil Nadu, not exact rules. Your variety, local rainfall and water can make them different. Treat them as a guide and check with your agriculture officer.</li>
+        <li><strong>Thin local data.</strong> Many districts have only a few mandis, with months missing. Those districts get the Tamil Nadu-wide picks, which can differ from what is best in your own district.</li>
+        <li><strong>Mandi price is not your price.</strong> The price you actually get depends on your mandi, quality, transport, middlemen and timing.</li>
+        <li><strong>Imperfect data.</strong> Public records have gaps and mistakes, and some crops have too little history to forecast.</li>
+      </ul>
+      <p>Use NilamTech as <em>one</em> input. Check your local mandi rate and talk to your agriculture officer before you decide.</p>
+
+      <h2 id="words">Words we use</h2>
+      <dl class="glossary">
+        <dt>Mandi</dt><dd>The wholesale market where farmers sell their produce.</dd>
+        <dt>Quintal</dt><dd>100 kilograms. Prices are quoted in rupees per quintal.</dd>
+        <dt>Modal price</dt><dd>The price at which most of the trade happened, the most common price in a month.</dd>
+        <dt>Arrivals</dt><dd>How many tonnes of a crop were brought to the mandi in a month.</dd>
+        <dt>AgMarknet</dt><dd>The public government website that publishes daily mandi prices and arrivals. NilamTech uses its public data but is not connected with it.</dd>
+        <dt>Sowing window</dt><dd>The months in which a crop is normally sown, for example Kuruvai (June to July) or Samba (August to September) for paddy.</dd>
+        <dt>District forecast</dt><dd>A forecast built only from the mandis of one district, available where there is enough history. Otherwise we use the Tamil Nadu-wide forecast.</dd>
+        <dt>Forecast range</dt><dd>The shaded band around our best guess, showing where the real price will probably land.</dd>
+        <dt>Test miss</dt><dd>How far off our guesses were, on average, when we tested the model on months whose prices were already known.</dd>
+      </dl>
+    </div>
+
+    <aside class="sticky-side" aria-label="Example forecast chart">
+      {% include "market/_forecast_chart.html" %}
+      <div class="btn-row"><a class="btn" href="{% url 'market:register' %}">Get SMS alerts</a><a class="btn btn--ghost" href="{% url 'market:home' %}#forecasts">See this season's picks</a></div>
+    </aside>
+  </div>
+</div></section>
+{% endblock %}

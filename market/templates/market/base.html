@@ -1,0 +1,165 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}NilamTech - crop price forecasts for Tamil Nadu farmers{% endblock %}</title>
+  <meta name="description" content="{% block description %}NilamTech forecasts mandi prices from past market data and tells Tamil Nadu farmers which crops may sell well at harvest.{% endblock %}">
+  <script>
+    /* Apply saved display preferences before the page paints, so there is no light/dark flash.
+       With no saved choice, follow the device's dark-mode and higher-contrast settings. */
+    (function () {
+      var d = document.documentElement;
+      var mq = window.matchMedia ? function (q) { return window.matchMedia(q).matches; } : null;
+      d.className += " js";
+      function pref(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      var t = pref("nt-theme") || "auto";
+      var dark = t === "dark" || (t === "auto" && mq && mq("(prefers-color-scheme: dark)"));
+      d.setAttribute("data-theme", dark ? "dark" : "light");
+      var c = pref("nt-contrast");
+      if (c === "1" || ((c === null || c === "auto") && mq && mq("(prefers-contrast: more)"))) d.setAttribute("data-contrast", "high");
+      else if (c === "0") d.setAttribute("data-contrast", "normal");
+      if (pref("nt-reader") === "1") d.setAttribute("data-reader", "on");
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600&family=Open+Sans:wght@400;600&family=Poppins:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="{% static 'market/style.css' %}">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <div class="strip" role="note"><span class="strip__inner">Forecasts are statistical estimates from past mandi prices, not guarantees. Check your local mandi rate before you decide what to plant.</span></div>
+
+  <header class="top-header">
+    <div class="container">
+      <a class="brand" href="{% url 'market:home' %}" aria-label="NilamTech home">
+        <svg class="brand__mark" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="30" fill="#0b2c6f"/>
+          <path d="M10 46 Q 32 38 54 46" stroke="#f2a21d" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M14 53 Q 32 46 50 53" stroke="#8fd3a4" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M32 42 V26" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <path d="M32 30 C 22 30 20 22 20 17 C 28 17 32 21 32 30 Z" fill="#46b36a"/>
+          <path d="M32 26 C 42 26 44 18 44 13 C 36 13 32 17 32 26 Z" fill="#8fd3a4"/>
+        </svg>
+        <span><span class="brand__name">Nilam<span>Tech</span></span>
+          <span class="brand__tag"><span lang="ta">நிலம்டெக்</span> &middot; Crop price forecasts for Tamil Nadu farmers</span></span>
+      </a>
+      <div class="tools">
+        <span class="tools__links"><a href="#main-content">Skip to main content</a></span>
+        <div class="a11y" role="group" aria-label="Display options">
+          <button type="button" class="tool-btn" data-theme-toggle aria-pressed="false">Dark mode</button>
+          <button type="button" class="tool-btn" data-contrast-toggle aria-pressed="false">High contrast</button>
+          <button type="button" class="tool-btn" data-reader-toggle aria-pressed="false">E-reader</button>
+        </div>
+        <div class="textsize" role="group" aria-label="Text size">
+          <button type="button" data-textsize="down" aria-label="Smaller text">A-</button>
+          <button type="button" data-textsize="reset" aria-label="Normal text">A</button>
+          <button type="button" data-textsize="up" aria-label="Larger text">A+</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="navsection">
+    <div class="container">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-menu">Menu</button>
+      <nav aria-label="Main">
+        <ul class="menu" id="main-menu">
+          <li><a href="{% url 'market:home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Home</a></li>
+          <li><a href="{% url 'market:home' %}#forecasts">Forecasts</a></li>
+          <li><a href="{% url 'market:home' %}#crops">Crops</a></li>
+          <li class="has-sub"><a href="{% url 'market:how_it_works' %}"{% if request.resolver_match.url_name == 'how_it_works' %} aria-current="page"{% endif %}>How it works</a>
+            <ul class="sub">
+              <li><a href="{% url 'market:how_it_works' %}#idea">The idea in plain words</a></li>
+              <li><a href="{% url 'market:how_it_works' %}#arima">What is ARIMA?</a></li>
+              <li><a href="{% url 'market:how_it_works' %}#advice">From forecast to advice</a></li>
+              <li><a href="{% url 'market:how_it_works' %}#limits">What we cannot predict</a></li>
+              <li><a href="{% url 'market:how_it_works' %}#words">Words we use</a></li>
+            </ul></li>
+          <li><a href="{% url 'market:assistant' %}"{% if request.resolver_match.url_name == 'assistant' %} aria-current="page"{% endif %}>Assistant</a></li>
+          <li><a href="{% url 'market:terms' %}"{% if request.resolver_match.url_name == 'terms' %} aria-current="page"{% endif %}>Terms</a></li>
+          <li><a class="nav-cta" href="{% url 'market:register' %}">Get SMS alerts</a></li>
+        </ul>
+      </nav>
+    </div>
+  </div>
+
+  {% block hero %}{% endblock %}
+
+  <main id="main-content">{% block content %}{% endblock %}</main>
+
+  <footer class="footer-section">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h2>NilamTech</h2><span class="u"></span>
+          <p>We study past mandi prices for Tamil Nadu cereals and millets, forecast where prices may go, and text farmers when a crop looks worth planting.</p>
+          <p>NilamTech is an independent student project. It is not run by, or connected with, ICAR or any government body.</p>
+        </div>
+        <div>
+          <h2>Quick links</h2><span class="u"></span>
+          <ul>
+            <li><a href="{% url 'market:home' %}">Home</a></li>
+            <li><a href="{% url 'market:home' %}#forecasts">This season's picks</a></li>
+            <li><a href="{% url 'market:home' %}#crops">Crops we cover</a></li>
+            <li><a href="{% url 'market:register' %}">Register for SMS alerts</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Learn more</h2><span class="u"></span>
+          <ul>
+            <li><a href="{% url 'market:how_it_works' %}#idea">How a forecast is made</a></li>
+            <li><a href="{% url 'market:how_it_works' %}#arima">ARIMA in plain words</a></li>
+            <li><a href="{% url 'market:how_it_works' %}#limits">What we cannot predict</a></li>
+            <li><a href="{% url 'market:assistant' %}">Ask the assistant</a></li>
+            <li><a href="{% url 'market:terms' %}">Terms and disclaimers</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Contact</h2><span class="u"></span>
+          {# TODO: replace with the real contact details #}
+          <p>Email: contact@nilamtech.example<br>Phone: +91 00000 00000</p>
+          <p>To stop receiving SMS alerts, write to us with your registered mobile number.</p>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>&copy; 2026 NilamTech. All rights reserved.</span>
+        <nav aria-label="Legal">
+          <a href="{% url 'market:terms' %}">Terms and disclaimers</a>
+          <a class="quiet" href="{% url 'market:credits' %}">Credits</a>
+        </nav>
+      </div>
+    </div>
+  </footer>
+  {% if "/staff/" not in request.path %}
+  <div class="chat-widget" data-chat>
+    <button class="chat-launch" type="button" data-chat-open aria-expanded="false" aria-controls="nt-chat-panel">Ask NilamTech</button>
+    <section class="chat-panel" id="nt-chat-panel" aria-label="NilamTech assistant" hidden>
+      <header class="chat-panel__head">
+        <div><strong>NilamTech helper</strong><span>Rule-based &middot; nothing you type is saved</span></div>
+        <button type="button" class="chat-close" data-chat-close aria-label="Close assistant">&times;</button>
+      </header>
+      <div class="chat-log" data-chat-log role="log" aria-live="polite" aria-atomic="false">
+        <div class="chat-msg chat-msg--bot">Hello! Ask me about this season&rsquo;s crop picks for your district and soil, how the forecast works, SMS alerts, or deleting your data.</div>
+      </div>
+      <div class="chat-chips" data-chat-chips>
+        <button type="button" data-chat-suggest="Best crops for my district">Best crops for my district</button>
+        <button type="button" data-chat-suggest="How does NilamTech work?">How does it work?</button>
+        <button type="button" data-chat-suggest="How do I get SMS alerts?">SMS alerts</button>
+        <button type="button" data-chat-suggest="How do I stop SMS or delete my data?">Stop SMS / delete data</button>
+      </div>
+      <form class="chat-form" method="post" action="{% url 'market:assistant' %}" data-chat-form>
+        {% csrf_token %}
+        <label class="visually-hidden" for="nt-chat-input">Your question</label>
+        <input id="nt-chat-input" type="text" name="message" maxlength="500" autocomplete="off" placeholder="Type a question&hellip;" required>
+        <button class="btn btn--sm" type="submit">Send</button>
+      </form>
+      <noscript><p class="chat-noscript"><a href="{% url 'market:assistant' %}">Open the assistant page</a></p></noscript>
+    </section>
+  </div>
+  {% endif %}
+  <script src="{% static 'market/app.js' %}" defer></script>
+</body>
+</html>

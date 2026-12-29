@@ -1,0 +1,85 @@
+{% extends "market/base.html" %}
+{% block title %}Register for SMS alerts - NilamTech{% endblock %}
+{% block content %}
+<div class="page-banner"><div class="container">
+  <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Register</p>
+  <h1>Register for SMS alerts</h1>
+  <p>Three short steps. Register once, and we text you when a crop looks like a good one to plant.</p>
+</div></div>
+
+<section class="section"><div class="container wizard">
+  <ol class="progress" aria-label="Registration steps">
+    {% for step in form.STEPS %}
+    <li{% if forloop.first %} class="is-current" aria-current="step"{% endif %}><span class="dot"><span>{{ forloop.counter }}</span></span><span class="lbl">{{ step.title }}</span></li>
+    {% endfor %}
+  </ol>
+
+  <form id="reg-form" method="post" class="card" novalidate data-start="{{ start_step }}">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="error-summary" role="alert"><p>Some details need fixing. We have opened the first step that has a problem.</p></div>
+    {% endif %}
+    {{ form.non_field_errors }}
+
+    {% for step, fields in form.step_blocks %}
+    <section class="step{% if forloop.first %} is-active{% endif %}" data-step="{{ forloop.counter0 }}" aria-labelledby="step-{{ step.key }}-h">
+
+      {% if step.key == "farmer" %}
+        <h2 id="step-farmer-h">About you</h2>
+        <p class="step__intro">We use your mobile number only to send you crop alerts.</p>
+        <div class="fields">
+          {% for field in fields %}
+            {% if field.name == "name" %}{% include "market/_field.html" with field=field wide=True %}{% else %}{% include "market/_field.html" with field=field %}{% endif %}
+          {% endfor %}
+        </div>
+
+      {% elif step.key == "land" %}
+        <h2 id="step-land-h">Your land</h2>
+        <p class="step__intro">Tell us where you farm and what you grow. Rough answers are fine.</p>
+        <div class="fields">
+          {% for field in fields %}
+            {% if field.name == "crops_of_interest" %}
+              <fieldset class="field field--wide">
+                <legend>{{ field.label }} <span class="muted">(optional)</span></legend>
+                <div class="checks">
+                  {% if field.field.queryset.exists %}{{ field }}{% else %}
+                    <p class="empty-note">The list of crops appears after the first forecast run. You will get alerts for every crop we cover.</p>{% endif %}
+                </div>
+                <div class="help">{{ field.help_text }}</div>
+                {% for e in field.errors %}<div class="error" role="alert">{{ e }}</div>{% endfor %}
+              </fieldset>
+            {% else %}
+              {% include "market/_field.html" with field=field %}
+            {% endif %}
+          {% endfor %}
+        </div>
+
+      {% else %}
+        <h2 id="step-terms-h">Terms and consent</h2>
+        <p class="step__intro">Please check your details, then read and accept the terms.</p>
+        <div class="review"><h3>Your details</h3><dl data-review></dl></div>
+        <div class="callout callout--danger"><p><strong>Please note:</strong> our forecasts are estimates. NilamTech is not responsible for any loss of revenue or other loss from using them.</p></div>
+        <div class="terms-scroll" tabindex="0" role="region" aria-label="Terms and disclaimers">
+          {% include "market/_terms_body.html" %}
+        </div>
+        <p><a href="{% url 'market:terms' %}" target="_blank" rel="noopener">Open the terms in a new tab</a></p>
+        {% for field in fields %}
+          <label class="agree{% if field.errors %} has-error{% endif %}" for="{{ field.id_for_label }}">
+            {{ field }} <span>{{ field.label }}</span>
+          </label>
+          {% for e in field.errors %}<div class="error" role="alert">{{ e }}</div>{% endfor %}
+        {% endfor %}
+      {% endif %}
+    </section>
+    {% endfor %}
+
+    <div class="wizard__nav">
+      <button type="button" class="btn btn--ghost" data-prev hidden>Back</button>
+      <span></span>
+      <button type="button" class="btn" data-next>Next</button>
+      <button type="submit" class="btn" data-submit>Register</button>
+    </div>
+  </form>
+  <noscript><p class="muted">JavaScript is off, so all three steps are shown on one page.</p></noscript>
+</div></section>
+{% endblock %}

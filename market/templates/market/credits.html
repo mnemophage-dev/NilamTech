@@ -1,0 +1,20 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Credits - NilamTech</title>
+  <link rel="stylesheet" href="{% static 'market/style.css' %}">
+</head>
+<body class="bare">
+  <main>
+    <h1>NilamTech</h1>
+    <p>NilamTech is a college project. A small team of students built it for Envision 2K26.</p>
+    <p>It is not a government service, and it is not connected with ICAR, AgMarknet or any ministry.</p>
+    {# TODO: fill in before the demo #}
+    <p class="small">Team: [member names]<br>College: [college name]<br>Guide: [faculty name]</p>
+    <p class="small"><a href="{% url 'market:home' %}">Back to NilamTech</a></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "nilamtech/wsgi.py": {
+      "maxDuration": 60
+    }
+  },
+  "crons": [
+    {
+      "path": "/tasks/purge-expired-data/",
+      "schedule": "0 20 * * *"
+    }
+  ]
+}
