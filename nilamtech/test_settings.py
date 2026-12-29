@@ -10,9 +10,11 @@ os.environ.setdefault("DJANGO_DEBUG", "0")
 from .settings import *  # noqa: E402,F401,F403
 
 SECRET_KEY = "test-only-secret-key"
-ALLOWED_HOSTS = ["testserver", "localhost", "127.0.0.1"]
-# The production security flags stay defined in settings.py; switch off the redirects so the test
-# client can use plain http://testserver/.
+ALLOWED_HOSTS = [
+    'nilamtech.onrender.com',
+    'localhost',
+    '127.0.0.1',
+]
 SECURE_SSL_REDIRECT = False
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
