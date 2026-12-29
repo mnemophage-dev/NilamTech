@@ -1,4 +1,7 @@
-# Data storage, accounts and deletion
+# Data storage, accounts and deletion (internal)
+
+> **For the NilamTech team.** This is the internal reference for what the service stores, who can access it,
+> and how it is deleted. The short farmer-facing summary is in [README.md](../README.md#sms-alerts-and-your-data).
 
 This is the single source of truth for what NilamTech stores, where it lives, who can see it, and how it is
 deleted. Protection of farmer data comes first: collect only what is needed, keep it for a defined time, and
@@ -164,15 +167,20 @@ Deleting in the live database does **not** delete copies elsewhere. Handle them 
   Owner recovery (`create_first_admin --recover`) and re-invite Data admins.
 - HTTPS is mandatory in production; without it, passwords, cookies and TOTP codes can be intercepted.
 
-### Hosted (Vercel) notes
+### Hosted (Render + Neon) notes
 
-- The daily 50-day purge runs through Vercel Cron at `/tasks/purge-expired-data/` (see `vercel.json`), protected by
-  `CRON_SECRET`; keep `CRON_SECRET` set in the project environment, or the endpoint answers 404 and nothing is
-  purged automatically.
-- Only the web packages (`requirements.txt`) are deployed. The monthly forecast/SMS commands run from a trusted PC
-  or CI against the hosted `DATABASE_URL`; they are not exposed as web endpoints.
-- The hosted database (Neon) keeps its own backups beyond the 50-day window; configure Neon's history retention /
-  backup policy according to your deletion commitments (section 7).
+- The web service runs on **Render** (`https://nilamtech.onrender.com`); PostgreSQL is hosted on **Neon** and
+  connected through `DATABASE_URL`. `vercel.json` is a legacy file from an earlier Vercel trial and is not used.
+- The daily 50-day purge must be scheduled outside the web process: either a Render Cron Job running
+  `python manage.py purge_expired_data` with the same env vars, or a daily GET to
+  `/tasks/purge-expired-data/` with `Authorization: Bearer <CRON_SECRET>`. Keep `CRON_SECRET` set in Render's
+  environment, or the endpoint answers 404 and nothing is purged automatically. See
+  [DOCUMENTATION.md](DOCUMENTATION.md#174-daily-retention-purge).
+- Only the web packages (`requirements.txt`) are deployed to Render. The monthly forecast/SMS commands
+  (`import_market_data`, `run_forecasts`, `send_alerts`) run from a trusted PC or CI against the hosted
+  `DATABASE_URL` (Neon); they are not exposed as web endpoints.
+- The hosted Neon database keeps its own backups/history beyond the 50-day window; configure Neon's history
+  retention / backup policy according to your deletion commitments (section 7).
 
 ## 9. Setup and check after this update
 

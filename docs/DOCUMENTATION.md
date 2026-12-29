@@ -1,4 +1,7 @@
-# NilamTech - Project Documentation
+# NilamTech - Technical Documentation
+
+> **For developers and maintainers.** For the farmer-facing guide to the service, see [README.md](../README.md).
+> This file holds the technical details: setup, data pipeline, forecasting, deployment, admin tools and troubleshooting.
 
 NilamTech forecasts mandi (wholesale market) prices for Tamil Nadu crops, per district where there is enough
 data, using ARIMA models. It recommends which crops look worth sowing in their sowing season, fitted to the
@@ -22,6 +25,7 @@ This document explains how everything works and how to change it. Sections:
 14. [Troubleshooting](#14-troubleshooting)
 15. [Known limitations and to-do list](#15-known-limitations-and-to-do-list)
 16. [Command cheat sheet](#16-command-cheat-sheet)
+17. [Deploying on Render + Neon](#17-deploying-on-render--neon)
 
 ---
 
@@ -133,9 +137,9 @@ Shortcuts:
 nilamtech/
 |-- manage.py                      Django's command-line entry point
 |-- setup_all.py                   one-shot setup (venv, packages, .env, database, data, forecasts)
-|-- requirements.txt               web app packages only (Django, psycopg, pandas, dotenv) - installed by Vercel
+|-- requirements.txt               web app packages only (Django, psycopg, pandas, dotenv, gunicorn, whitenoise) - installed by Render
 |-- requirements-pipeline.txt      everything local: requirements.txt + numpy, statsmodels, twilio
-|-- vercel.json                    Vercel config: WSGI function duration + daily retention cron
+|-- vercel.json                    legacy config from an earlier Vercel trial - NOT used by Render
 |-- .env.example                   template for .env (secrets, DB, Twilio keys, optional DATABASE_URL/CRON_SECRET)
 |-- README.md                      short readme
 |-- docs/DOCUMENTATION.md          this file
@@ -184,10 +188,13 @@ Settings are read from `.env` (loaded in `nilamtech/settings.py`). Never share t
 | Variable | Meaning | Default |
 |---|---|---|
 | `DJANGO_DEBUG` | `1` for development, `0` for a live server (fail-closed if unset) | `0`; `.env.example` sets `1` for local work |
-| `DJANGO_SECRET_KEY` | long random string; **required** when debug is `0` | dev-only key |
-| `DJANGO_ALLOWED_HOSTS` | comma-separated domain names the site may be served on | `localhost,127.0.0.1` |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | e.g. `https://nilamtech.example` (needed behind HTTPS in production) | empty |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | database connection | `nilamtech`, `nilamtech`, empty, `localhost`, `5432` |
+| `DJANGO_SECRET_KEY` | long random string; **required** (always) | none |
+| `DJANGO_ALLOWED_HOSTS` | comma-separated domain names the site may be served on | `nilamtech.onrender.com,localhost,127.0.0.1` |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | comma-separated full origins, e.g. `https://nilamtech.onrender.com` (needed behind HTTPS in production) | empty |
+| `DATABASE_URL` | Neon pooled PostgreSQL URL (used on Render instead of `POSTGRES_*`; remote hosts default to `sslmode=require`) | unset |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | local PostgreSQL connection (or hosted without `DATABASE_URL`) | `nilamtech`, `nilamtech`, empty, `localhost`, `5432` |
+| `CRON_SECRET` | Bearer token for `/tasks/purge-expired-data/`; endpoint is disabled (404) when empty | empty |
+| `RENDER_EXTERNAL_URL` | set automatically by Render; its host is trusted for `ALLOWED_HOSTS` / CSRF | unset |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio login | empty |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM_NUMBER` | the sender; the service SID is preferred | empty |
 
@@ -875,10 +882,11 @@ bound to that user). Legacy `createsuperuser` accounts have no `StaffProfile`/MF
 **Production security settings** in `nilamtech/settings.py`: `DEBUG` defaults to `0` when unset (fail-closed;
 `.env.example` sets `1` for local work), and with `DJANGO_DEBUG=0` the secret key is required, session/CSRF
 cookies are HTTPS-only, HTTP redirects to HTTPS and HSTS is enabled, and `SECURE_PROXY_SSL_HEADER` trusts the
-`X-Forwarded-Proto` header from a TLS-terminating proxy (Vercel/Render/nginx) so the HTTPS redirect does not loop.
-The database is read from `DATABASE_URL` when set (Neon/Vercel), otherwise from `POSTGRES_*`; non-local hosts
-default to `sslmode=require` unless `POSTGRES_SSLMODE` or a `?sslmode=` query parameter overrides it. See `.env`
-setup and the Vercel deployment section (17).
+`X-Forwarded-Proto` header from a TLS-terminating proxy (Render/nginx) so the HTTPS redirect does not loop.
+The database is read from `DATABASE_URL` when set (Neon on Render), otherwise from `POSTGRES_*`; non-local hosts
+default to `sslmode=require` unless `POSTGRES_SSLMODE` or a `?sslmode=` query parameter overrides it. Hosts come
+from `DJANGO_ALLOWED_HOSTS`; Render's `RENDER_EXTERNAL_URL` is added automatically. See `.env` setup and the
+Render deployment section (17).
 
 **Automated tests:** `.\.venv\Scripts\python.exe manage.py test market --settings=nilamtech.test_settings`
 (SQLite in memory, no PostgreSQL needed).
@@ -903,12 +911,14 @@ setup and the Vercel deployment section (17).
 | Changed CSS/JS but nothing changes | Hard refresh (Ctrl+Shift+R). In production run `collectstatic` |
 | Fonts look different | Google Fonts could not load (offline or blocked); the fallback font is used. Self-host (12.3) |
 | "This number is already registered." | The phone number is unique per farmer. Update the old farmer record in `/admin/`, or remove it through `/staff/farmers/` (deletion is disabled in `/admin/` so it is recorded) |
-| `DisallowedHost` / 400 error on a server | Add the domain to `DJANGO_ALLOWED_HOSTS` in `.env` (Vercel sets `VERCEL_URL` automatically) |
-| CSRF error on HTTPS | Add `https://your-domain` to `DJANGO_CSRF_TRUSTED_ORIGINS` |
-| Vercel build: `Set DJANGO_SECRET_KEY when DJANGO_DEBUG=0` | Add `DJANGO_SECRET_KEY` to the Vercel project env vars for Production and Preview, then redeploy |
-| Vercel: `no pg_hba.conf entry ... no encryption` or SSL required | The database URL is missing `sslmode=require`; use the Neon pooled URL with `?sslmode=require` |
-| Vercel: redirect loop / site won't load over HTTPS | Check `DJANGO_DEBUG=0` and that the proxy sends `X-Forwarded-Proto: https` (Vercel does); `SECURE_PROXY_SSL_HEADER` is already set for production |
-| Vercel cron returns 404 or 403 | Set `CRON_SECRET` in Vercel env vars, redeploy, and call the URL with `Authorization: Bearer <CRON_SECRET>` |
+| `DisallowedHost` / 400 error on Render | Add the domain to `DJANGO_ALLOWED_HOSTS` in Render's environment variables (Render's `RENDER_EXTERNAL_URL` is added automatically) |
+| CSRF error on HTTPS | Add `https://nilamtech.onrender.com` (and any custom domain) to `DJANGO_CSRF_TRUSTED_ORIGINS` |
+| Render build: `Set DJANGO_SECRET_KEY` | Add `DJANGO_SECRET_KEY` to the Render service's environment variables, then redeploy |
+| Render: `no pg_hba.conf entry ... no encryption` or SSL required | `DATABASE_URL` is missing `sslmode=require`; use the Neon pooled URL with `?sslmode=require` |
+| Render: redirect loop / site won't load over HTTPS | Check `DJANGO_DEBUG=0` and that Render sends `X-Forwarded-Proto: https`; `SECURE_PROXY_SSL_HEADER` is already set for production |
+| Hosted cron returns 404 or 403 | Set `CRON_SECRET` in Render's env vars, redeploy, and call the URL with `Authorization: Bearer <CRON_SECRET>` |
+| Live site shows "The first forecast is not ready yet" | The Neon database has no forecast run yet (or `DATABASE_URL` points to a different/empty Neon database). Run `migrate`, `import_market_data`, `run_forecasts` with `DATABASE_URL` set to the Render/Neon DB |
+| Live site `password authentication failed` or DB connection error | Render's `DATABASE_URL` is wrong/expired or has no `?sslmode=require`. Copy the current pooled connection string from Neon |
 | `clean_data.py`: "Unrecognised district names" | Add the new spelling to `ALIASES` in `market/districts.py` |
 | `clean_data.py`: "unexpected layout" | The export has no District column. Re-export the district-level report (section 6.1) |
 | My district shows "Tamil Nadu-wide" picks | The district has too little market history for its own forecast (section 6.8). Not an error |
@@ -943,13 +953,13 @@ Be upfront about these in the demo.
 8. **Irrigation and water need are collected but not used** in recommendations.
 9. **Not production-ready out of the box.** `runserver` is for development. For a live site you need
    `DJANGO_DEBUG=0`, a real secret key, `collectstatic`, and a production server, plus HTTPS. Section 17 covers
-   Vercel + Neon + Vercel Cron, which is the supported deployment path (the same settings also work behind nginx
-   or gunicorn). The app sets secure cookie/HTTPS/HSTS flags when debug is off, and staff sign-in needs 30
+   Render (web service) + Neon (PostgreSQL) + a daily scheduler for the retention purge, which is the supported
+   deployment path. The app sets secure cookie/HTTPS/HSTS flags when debug is off, and staff sign-in needs 30
    idle-minute sessions and 50-day message retention enforced by running `purge_expired_data` daily - locally by
-   Task Scheduler/cron, on Vercel by the cron endpoint in section 17 (see
-   [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
+   Task Scheduler/cron, on Render via a Render Cron Job or external scheduler hitting the endpoint in section 17
+   (see [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
    deletion/retention process. The monthly pipeline (`run_forecasts`, `send_alerts`) needs numpy/statsmodels/twilio
-   and is meant to run from a PC or CI, not from the Vercel web function.
+   and is meant to run from a PC or CI, not from the Render web service.
 10. **Website pages are English only.** Only SMS and the assistant are bilingual: the assistant replies in
    Tamil when the question is typed in Tamil script (or asks for Tamil). The rest of the site has no language
    switch yet. The assistant (`/assistant/`) is rule-based and knows only the topics listed in
@@ -1001,42 +1011,56 @@ and expired sessions).
 `/staff/admins/`. Crop-data review: `/staff/data/`. Farmer stop-SMS/deletion requests: `/staff/farmers/`.
 
 **Start fresh:** `reset_market_data` -> `clean_data.py` -> `import_market_data` -> `run_forecasts`.
-
 ---
 
-## 17. Deploying on Vercel
+## 17. Deploying on Render + Neon
 
-The repository is Vercel-ready: Vercel detects Django from `manage.py` / `WSGI_APPLICATION`, installs the lean
-`requirements.txt`, runs `collectstatic` (served from its CDN), and routes all requests to `nilamtech/wsgi.py`.
-`setup_all.py` is local-only and is never run by Vercel; it stays in the repository (delete it later only if you
-no longer want it).
+**Production setup:** the Django web service runs on **Render** at `https://nilamtech.onrender.com` (or a custom
+domain), and the PostgreSQL database is hosted on **Neon**. Render installs `requirements.txt`, runs
+`collectstatic` (static files are served by WhiteNoise), and starts the app with Gunicorn (`nilamtech.wsgi:application`).
+`setup_all.py` is local-only and is never run by Render. The `vercel.json` file is a leftover from an earlier
+Vercel trial and is **not used** — Render ignores it.
 
-**What changes from local:** `DJANGO_DEBUG=0`, a real `DJANGO_SECRET_KEY`, hosts/CSRF origins for the `.vercel.app`
-domain (Vercel's `VERCEL_URL` and `VERCEL_PROJECT_PRODUCTION_URL` are added automatically), a hosted PostgreSQL
-database (Neon via the Vercel Marketplace sets `DATABASE_URL`), and `CRON_SECRET` for the daily retention cron.
+**What changes from local:** `DJANGO_DEBUG=0`, a real `DJANGO_SECRET_KEY`, hosts/CSRF origins for the Render
+domain, a Neon pooled `DATABASE_URL`, and `CRON_SECRET` if you use the daily retention endpoint.
 
-### 17.1 Environment variables (Vercel project settings)
+### 17.1 Render web service settings
+
+| Setting | Value |
+|---|---|
+| Environment / language | Python 3 |
+| Build command | `pip install -r requirements.txt && python manage.py collectstatic --noinput` |
+| Start command | `gunicorn nilamtech.wsgi:application` |
+| Health check path (optional) | `/` |
+| Auto-deploy | On, from the GitHub branch you deploy |
+
+Render sets `RENDER_EXTERNAL_URL` and forwards `X-Forwarded-Proto: https`; `settings.py` trusts that header and
+adds `RENDER_EXTERNAL_URL` to `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` automatically.
+
+### 17.2 Environment variables (Render service)
 
 | Variable | Value |
 |---|---|
 | `DJANGO_DEBUG` | `0` |
 | `DJANGO_SECRET_KEY` | random 50+ characters (`python -c "import secrets; print(secrets.token_urlsafe(50))"`) |
-| `DJANGO_ALLOWED_HOSTS` | `<project>.vercel.app`, plus your custom domain later |
-| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://<project>.vercel.app`, plus `https://your-domain` later |
-| `DATABASE_URL` | pooled Neon connection string (do not set the local `POSTGRES_*` vars on Vercel unless you prefer them) |
-| `CRON_SECRET` | random 32+ characters; Vercel sends it as `Authorization: Bearer <CRON_SECRET>` |
-| `TWILIO_*` | only needed where `send_alerts` runs (your PC or CI), not for the web app |
+| `DJANGO_ALLOWED_HOSTS` | `nilamtech.onrender.com` plus any custom domain (comma-separated) |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://nilamtech.onrender.com` plus any custom domain (comma-separated) |
+| `DATABASE_URL` | Neon **pooled** connection string, including `?sslmode=require` |
+| `CRON_SECRET` | random 32+ characters if you use the daily purge endpoint; keep it empty to disable the endpoint |
+| `TWILIO_*` | only needed where `send_alerts` runs (your PC or CI), not for the web service |
 
-The build fails closed with `Set DJANGO_SECRET_KEY when DJANGO_DEBUG=0` if the secret key is missing from both
-Production and Preview environments. `DATABASE_URL` on Neon needs `?sslmode=require` (added automatically for
-non-local hosts, but harmless to keep in the URL).
+Do **not** set the local `POSTGRES_*` variables on Render when `DATABASE_URL` is set. The build fails if
+`DJANGO_SECRET_KEY` is missing. Non-local database hosts default to `sslmode=require`, but keeping it in the
+Neon URL is harmless and recommended.
 
-### 17.2 First deploy and database setup
+### 17.3 First deploy and database setup
 
-1. Create a Neon PostgreSQL database (nearest region, e.g. Mumbai/Singapore) and copy its pooled `DATABASE_URL`.
-2. Import the GitHub repository at vercel.com (or `vercel --prod`), add the variables above, and deploy.
-3. Apply migrations and seed the cloud database **from your PC** (Vercel builds never touch the database). Process
-   environment variables override `.env`, so your local database is unaffected when the variables are unset:
+1. Create a Neon PostgreSQL project (nearest region, e.g. Mumbai/Singapore) and copy the **pooled**
+   `DATABASE_URL` (it ends with `?sslmode=require`).
+2. In Render, create a **Web Service** from the GitHub repository with the build/start commands above and add
+   the environment variables. Deploy.
+3. Apply migrations and seed the Neon database **from your PC** (Render builds never seed the database). Process
+   environment variables override `.env`, so your local database is unaffected when they are unset:
 
    ```powershell
    cd "C:\Users\HOME\Documents\NilamTech"
@@ -1049,37 +1073,47 @@ non-local hosts, but harmless to keep in the URL).
    python manage.py run_forecasts
    ```
 
-4. Open `https://<project>.vercel.app/staff/login/` and sign in with the Owner account.
+   If the live site already says "The first forecast is not ready yet", the database is empty or
+   `DATABASE_URL` points at a different Neon branch — run the seeding steps against the exact URL Render uses.
+4. Open `https://nilamtech.onrender.com/staff/login/` and sign in with the Owner account.
 
-### 17.3 Daily retention cron
+### 17.4 Daily retention purge
 
-`vercel.json` registers `/tasks/purge-expired-data/` once a day (`0 20 * * *`, 20:00 UTC = 01:30 IST; Hobby plans
-run it within that hour and may skip/delay under load). The endpoint:
+Render does not read `vercel.json`. Enforce the 50-day SMS retention in one of these ways:
 
-- returns 404 when `CRON_SECRET` is empty (disabled) and 403 unless the request has
-  `Authorization: Bearer <CRON_SECRET>` (Vercel Cron adds this automatically when `CRON_SECRET` is set);
-- runs the same `purge_expired_data` command (SMS logs older than 50 days, expired unused invites, expired sessions)
-  and returns `{"ok": true, "output": [...]}` with counts only, never message contents;
-- only accepts GET.
+- **Render Cron Job (or any external scheduler):** run the Django command directly against the same Neon
+  database and env vars, daily:
+  ```bash
+  python manage.py purge_expired_data
+  ```
+  Use the web service's environment variables (`DATABASE_URL`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`).
+- **HTTP endpoint:** schedule a daily GET request to
+  `https://nilamtech.onrender.com/tasks/purge-expired-data/` with header
+  `Authorization: Bearer <CRON_SECRET>`.
+  - Returns 404 when `CRON_SECRET` is empty (disabled) and 403 for a missing/wrong token.
+  - Returns `{"ok": true, "output": [...]}` with counts only, never message contents.
+  - Only accepts GET.
 
-Test it by hand:
+Check it by hand:
 
 ```powershell
-curl.exe -H "Authorization: Bearer <CRON_SECRET>" https://<project>.vercel.app/tasks/purge-expired-data/
+curl.exe -H "Authorization: Bearer <CRON_SECRET>" https://nilamtech.onrender.com/tasks/purge-expired-data/
 ```
 
-Hobby cron runs at most once per day, which matches the retention policy. A manual local run still works with
-Task Scheduler (README) or `python manage.py purge_expired_data`.
+### 17.5 Monthly data + SMS pipeline
 
-### 17.4 Monthly pipeline and limits
+Upload new AgMarknet CSVs at `/staff/data/` and approve the batch, or put them in `data/raw/` locally. Then run
+from your PC against Neon (needs `requirements-pipeline.txt`):
 
-- Run `import_market_data` -> `run_forecasts` -> `send_alerts` from your PC (or a GitHub Actions job) against the
-  same `DATABASE_URL`; they need `requirements-pipeline.txt` (numpy, statsmodels, twilio) and can run for minutes,
-  so they are deliberately not part of the web bundle.
-- Vercel rejects request bodies over **4.5 MB**, which is why `/staff/data/` caps CSV uploads at **4 MB**. Split
-  larger exports or append rows by manual entry.
-- Hobby functions can run up to 60 seconds (`vercel.json` sets `maxDuration: 60`); the daily purge is a handful of
-  indexed `DELETE`s and finishes well within that.
-- Hobby is for personal, non-commercial projects; a commercial launch needs a paid Vercel plan.
-- If Vercel's limits ever get in the way, the same code runs on Render/Railway/any WSGI host with
-  `requirements-pipeline.txt`; no application changes are needed.
+```powershell
+$env:DATABASE_URL = "postgresql://...neon.tech/neondb?sslmode=require"
+$env:DJANGO_SECRET_KEY = "any-non-empty-value-for-cli"
+python scripts/clean_data.py
+python manage.py import_market_data
+python manage.py run_forecasts
+python manage.py send_alerts --dry-run
+python manage.py send_alerts
+```
+
+The monthly pipeline is deliberately not part of the Render web service (it needs numpy/statsmodels/twilio and
+can run for minutes). Twilio env vars are only needed in the shell where `send_alerts` runs.

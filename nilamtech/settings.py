@@ -13,26 +13,17 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "0") == "1"
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise ImproperlyConfigured("Set DJANGO_SECRET_KEY")
-ALLOWED_HOSTS = [
-    "nilamtech.onrender.com",
-    "localhost",
-    "127.0.0.1",
-]
-CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o]
-# Vercel sets VERCEL_URL per deployment (including previews); trust it automatically when present.
-VERCEL_URL = os.environ.get("VERCEL_URL", "").strip()
-if VERCEL_URL:
-    if VERCEL_URL not in ALLOWED_HOSTS:
-        ALLOWED_HOSTS.append(VERCEL_URL)
-    _origin = f"https://{VERCEL_URL}"
-    if _origin not in CSRF_TRUSTED_ORIGINS:
-        CSRF_TRUSTED_ORIGINS.append(_origin)
-    if os.environ.get("VERCEL_PROJECT_PRODUCTION_URL"):
-        _prod = os.environ["VERCEL_PROJECT_PRODUCTION_URL"].strip()
-        if _prod and _prod not in ALLOWED_HOSTS:
-            ALLOWED_HOSTS.append(_prod)
-        if _prod and f"https://{_prod}" not in CSRF_TRUSTED_ORIGINS:
-            CSRF_TRUSTED_ORIGINS.append(f"https://{_prod}")
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get(
+    "DJANGO_ALLOWED_HOSTS", "nilamtech.onrender.com,localhost,127.0.0.1").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("DJANGO_CSRF_TRUSTED_ORIGINS", "").split(",") if o.strip()]
+# Render sets RENDER_EXTERNAL_URL (e.g. https://nilamtech.onrender.com); trust it automatically when present.
+RENDER_EXTERNAL_URL = os.environ.get("RENDER_EXTERNAL_URL", "").strip()
+if RENDER_EXTERNAL_URL:
+    _render_host = urlparse(RENDER_EXTERNAL_URL).hostname
+    if _render_host and _render_host not in ALLOWED_HOSTS:
+        ALLOWED_HOSTS.append(_render_host)
+    if RENDER_EXTERNAL_URL not in CSRF_TRUSTED_ORIGINS:
+        CSRF_TRUSTED_ORIGINS.append(RENDER_EXTERNAL_URL)
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -70,7 +61,7 @@ TEMPLATES = [{
 }]
 
 def _database_config():
-    """PostgreSQL from DATABASE_URL (Neon/Vercel) when set, otherwise the POSTGRES_* variables.
+    """PostgreSQL from DATABASE_URL (Neon on Render) when set, otherwise the POSTGRES_* variables.
 
     Remote hosts (Neon, any hosted Postgres) require TLS, so sslmode defaults to "require" unless the URL
     or POSTGRES_SSLMODE says otherwise. Localhost keeps its previous behaviour.
@@ -135,13 +126,14 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 SESSION_COOKIE_AGE = 30 * 60
 SESSION_SAVE_EVERY_REQUEST = True
 if not DEBUG:
-    # Hosted behind a TLS-terminating proxy (Vercel, Render, nginx): trust its X-Forwarded-Proto header so
+    # Hosted behind a TLS-terminating proxy (Render, nginx): trust its X-Forwarded-Proto header so
     # Secure cookies and CSRF checks see HTTPS instead of looping on the SSL redirect.
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 3600
 
-# Vercel Cron calls /tasks/purge-expired-data/ with "Authorization: Bearer <CRON_SECRET>".
+# An external scheduler (Render Cron Job, GitHub Actions, etc.) calls /tasks/purge-expired-data/ with
+# "Authorization: Bearer <CRON_SECRET>".
 CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
 
 # SMS / message records are kept for this many days, then removed by `manage.py purge_expired_data`.

@@ -1,4 +1,4 @@
-# Web app dependencies (Vercel installs this file). Kept lean: no numpy/statsmodels/scipy here.
+# Web app dependencies (Render installs this file). Kept lean: no numpy/statsmodels/scipy here.
 Django>=5.0,<6.0
 psycopg[binary]>=3.1
 pandas>=2.0

@@ -1,119 +1,170 @@
 # NilamTech
 
-Full documentation: [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) ·
-Data, admin accounts and deletion policy: [docs/DATA_AND_ACCOUNTS.md](docs/DATA_AND_ACCOUNTS.md)
+**Crop price forecasts and SMS advice for Tamil Nadu farmers.**
 
-Forecast mandi demand (price + arrivals) with ARIMA, match it to crop growth time, SMS farmers what to plant.
+NilamTech is a free service that looks at past mandi prices, predicts where a crop's price may go by harvest
+time, and sends you a short SMS when a crop looks worth planting. No app, no login, no cost — just your
+phone number and a few details about your land.
 
-## Setup
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements-pipeline.txt   # web packages + numpy/statsmodels/twilio (needed for forecasts/SMS)
-cp .env.example .env            # fill in DB + Twilio values
+> ℹ️ NilamTech is an independent student project. It is not a government service and is not connected with
+> ICAR, AgMarknet or any ministry. Forecasts are estimates, not guarantees — always check your local mandi
+> rate before deciding what to plant.
 
-# PostgreSQL (once)
-sudo -u postgres psql -c "CREATE USER nilamtech WITH PASSWORD 'change-me';"
-sudo -u postgres psql -c "CREATE DATABASE nilamtech OWNER nilamtech;"
+---
 
-python manage.py makemigrations market
-python manage.py migrate
-python manage.py create_first_admin        # one Owner: email + password + authenticator app (TOTP)
-```
+## What you get
 
-## Pipeline
-```bash
-python scripts/clean_data.py                     # district-level AgMarknet CSVs in data/raw/ -> data/clean/tn_district_clean.csv
-python scripts/forecast_arima.py                 # optional: forecast straight from the CSV, no DB
-python manage.py import_market_data              # load cleaned CSV (+ sowing/soil profiles) into PostgreSQL (re-runnable)
-python manage.py run_forecasts                   # fit ARIMA per district + Tamil Nadu-wide, store forecasts + recommendations
-python manage.py reset_market_data               # (when starting over) wipe market data, keep farmers
-python manage.py send_alerts --dry-run           # preview SMS text
-python manage.py send_alerts                     # send via Twilio
-python manage.py runserver                       # website (see Pages below)
-```
-Schedule `import_market_data`, `run_forecasts`, `send_alerts` monthly (cron / systemd timer) once new AgMarknet data lands.
-Schedule `python manage.py purge_expired_data` **daily**: it deletes SMS logs older than 50 days, expired unused admin invites and expired sessions.
+- **A monthly SMS** with the top crops for your district and soil, in **English or Tamil**.
+- **Sowing and harvest timing** for each recommended crop.
+- **Expected price** compared with the last 12 months' average.
+- **A simple website** to see this season's picks for your district and soil.
+- **A helper** that answers registration and crop questions in English or Tamil.
+- **Control over your data** — ask us to stop SMS or delete your details at any time.
 
-Admins use the staff area at `/staff/login/` (email + password + authenticator code, any browser). The first
-Owner is created with `create_first_admin`; Owners invite further admins from `/staff/admins/`. Crop CSV uploads,
-manual row entry and approval happen at `/staff/data/`. Data storage, roles and deletion steps are documented in
-[docs/DATA_AND_ACCOUNTS.md](docs/DATA_AND_ACCOUNTS.md).
+---
 
-## Pages
-| URL | What it is |
+## Who it is for
+
+Tamil Nadu farmers who grow cereals and millets and want a simple hint about what may sell well at harvest.
+You do not need a smartphone app or computer skills — a basic mobile phone is enough for SMS alerts.
+
+---
+
+## How it works (in plain words)
+
+1. **We study past prices.** We use years of public mandi price data from AgMarknet for Tamil Nadu.
+2. **We estimate harvest-time prices.** For crops with enough history, we carry the recent price pattern
+   forward to the months when the crop would be harvested.
+3. **We compare with the usual price.** A crop is picked if its expected harvest price is at least **5% above**
+   its last 12-month average.
+4. **We match it to your land.** Picks are ranked for your district and soil type.
+5. **We text you.** After each monthly forecast update, registered farmers get a short SMS with their top picks.
+
+Forecasts use statistics, not magic. Weather, pests, policy changes and market shocks can change prices in
+ways no one can predict. Read [How it works](https://nilamtech.example/how-it-works/) on the website for a
+longer plain-language explanation.
+
+---
+
+## Register for SMS alerts
+
+Registration is **free**, takes about **2 minutes**, and has **three short steps**.
+
+### Step 1 — About you
+
+- **Your name** — full name.
+- **Mobile number** — a 10-digit Indian mobile number, e.g. `98765 43210`. `+91` or `0` in front is fine.
+- **Language for SMS alerts** — English or Tamil.
+
+We use your mobile number only to send crop alerts. We never ask for OTPs or passwords.
+
+### Step 2 — Your land
+
+- **District** — choose the Tamil Nadu district where you farm. NilamTech covers Tamil Nadu only.
+- **Village or town** — optional.
+- **Land you farm** — enter a number like `2.5` and choose **acres**, **cents** or **hectares**. A rough
+  estimate is fine.
+- **Soil type** — red, black, alluvial (river), sandy, clay/loam or laterite. If you are not sure, choose
+  **Not sure**.
+- **Main water source** — canal/river, borewell, open well, tank/pond, rain only, or more than one source.
+- **Crops you grow or want alerts for** — optional. Tick any you like; leave all unticked to hear about every
+  crop we cover.
+
+### Step 3 — Terms and consent
+
+1. Check your details on the review panel.
+2. Read the terms and disclaimers. In short: forecasts are estimates, and NilamTech is not responsible for
+   any loss.
+3. Tick **both boxes** — one to confirm you have read the terms, one to agree to receive SMS alerts.
+4. Press **Register**.
+
+You will see a confirmation page. There is **no OTP and no app**. We text you about once a month after each
+forecast update, in your chosen language.
+
+### Already registered or need to change something?
+
+This website does not have farmer logins. To change your number or details, stop SMS, or delete your data,
+contact us using the details in the website footer. Include your registered mobile number — **never send
+passwords or OTPs**.
+
+---
+
+## Using the website
+
+| Page | What it is for |
 |---|---|
-| `/` | Home: hero slider, picks table for a chosen district and soil (live from the latest forecast run), market-updates ticker, crops covered |
-| `/how-it-works/` | Plain-language explanation of ARIMA and how a forecast becomes advice |
-| `/register/` | 3-step registration: about you -> your land -> terms and consent |
-| `/assistant/` | Rule-based assistant: ask about crop picks for your district/soil, how forecasts work, SMS alerts, or deleting your data (also available as a chat widget on public pages; nothing you type is stored) |
-| `/terms/` | Full terms and disclaimers (same text as step 3 of registration) |
-| `/credits/` | Quiet student-project page (Envision 2K26), linked only from the footer |
-| `/staff/login/` | Admin sign-in: email + password + authenticator code |
-| `/staff/join/` | Admin account creation with a single-use invite code from an Owner |
-| `/staff/` | Online staff dashboard: latest forecast status, pending crop-data batches, farmer/SMS totals (Owners) |
-| `/staff/data/` | Crop data: upload AgMarknet CSV or enter one row, then review and approve/reject |
-| `/staff/messages/` | Owners only: recent SMS message history with masked phone numbers, delivery status and district/status filters |
-| `/staff/admins/` | Owners only: invite, list and remove admins |
-| `/staff/farmers/` | Owners only: stop SMS or delete all data for a verified farmer request |
-| `/admin/` | Django database admin, Owners only, behind the staff sign-in |
+| **Home** | This season's crop picks for your district and soil, an updates ticker, and the crops we cover |
+| **How it works** | A plain-language explanation of forecasts and their limits |
+| **Register** | The three-step SMS registration form |
+| **Assistant** | Ask short questions about registration, crops, forecasts, SMS or your data — English or Tamil |
+| **Terms** | Full terms and disclaimers |
+| **Credits** | About the student project (Envision 2K26) |
 
-Every public page has display options in the header: **Dark mode**, **High contrast**, **E-reader** (calm serif
-layout with static lists and no floating chat) and text size A-/A/A+. Choices are saved in the browser; with no saved
-choice the site follows the device's dark-mode and higher-contrast settings.
+**Display options** in the header on every public page: **Dark mode**, **High contrast**, **E-reader**
+(calmer text layout, floating chat hidden) and text size **A- / A / A+**. Your choices stay saved in your
+browser.
 
-Front-end files: `market/static/market/style.css`, `app.js`, placeholder images in `market/static/market/img/`
-(replace `hero-1..4.svg` and `card-placeholder.svg` with real photos; keep the same file names or edit `home.html`).
+### The assistant
 
-Terms text lives in `market/templates/market/_terms_body.html`. When you change it materially, bump
-`TERMS_VERSION` in `market/models.py`; each farmer's accepted version and time are stored on their record.
+The helper can answer short questions such as:
 
-After pulling this update run `python manage.py migrate` (brings the database up to date with staff accounts/invites, pending crop-data batches and their review audit fields, deletion records, and all earlier schema changes). Run `python manage.py test market --settings=nilamtech.test_settings` to check everything locally (uses SQLite, no PostgreSQL needed).
+- `help` — see all topics
+- `how to register` / `register`
+- `phone number`, `district`, `soil`, `water`, `land`, `terms`
+- `step 1`, `step 2`, `step 3`, `after register`
+- `best crops for my district`, `tell me about ragi`
+- `stop SMS`, `delete my data`
 
-**Local Windows check:** open PowerShell in the project folder, activate the virtual environment with
-`.\.venv\Scripts\Activate.ps1`, then run `python manage.py migrate`, `python manage.py purge_expired_data --dry-run`
-and (when the preview looks right) `python manage.py purge_expired_data`. To run the cleanup daily, create a Task
-Scheduler task with Program `.venv\Scripts\python.exe`, Arguments `manage.py purge_expired_data`, and Start in the
-project folder; tick "Run task as soon as possible after a scheduled start is missed". If the task fails with
-`ImproperlyConfigured`, make sure the `.env` file exists in the project folder (the command loads settings from there).
-The dashboard/message history and assistant need no migration of their own.
+It is a rule-based helper, not an AI chatbot: it follows fixed rules, never stores your conversation, and
+cannot change accounts. Questions typed in Tamil get replies in Tamil.
 
-## Deploy on Vercel + Neon
-The repo is Vercel-ready. Vercel installs `requirements.txt` (web packages only), runs `collectstatic`, routes
-requests to `nilamtech/wsgi.py`, and registers a daily cron in `vercel.json` for the 50-day retention purge.
-`setup_all.py` is local-only and is not used by Vercel.
+---
 
-1. Create a Neon PostgreSQL database and copy its pooled `DATABASE_URL` (with `?sslmode=require`).
-2. Import this repository in Vercel and add environment variables (Production and Preview):
-   `DJANGO_DEBUG=0`, `DJANGO_SECRET_KEY` (50+ random chars), `DJANGO_ALLOWED_HOSTS=<project>.vercel.app`,
-   `DJANGO_CSRF_TRUSTED_ORIGINS=https://<project>.vercel.app`, `DATABASE_URL=<Neon pooled URL>`, and
-   `CRON_SECRET` (32+ random chars). Vercel's `VERCEL_URL` is trusted automatically; add your custom domain to both
-   host/origin variables when you attach one.
-3. Apply migrations and seed the cloud DB from your PC (process env vars override `.env`):
-   ```powershell
-   $env:DATABASE_URL = "postgresql://...neon.tech/neondb?sslmode=require"
-   $env:DJANGO_SECRET_KEY = "any-non-empty-value-for-cli"
-   python manage.py migrate
-   python manage.py create_first_admin
-   python manage.py import_market_data
-   python manage.py run_forecasts
-   ```
-4. Open `https://<project>.vercel.app/staff/login/`. Test the cron with
-   `curl.exe -H "Authorization: Bearer <CRON_SECRET>" https://<project>.vercel.app/tasks/purge-expired-data/`.
-5. Run the monthly pipeline (`import_market_data` -> `run_forecasts` -> `send_alerts`) from your PC or CI against
-   the same `DATABASE_URL`; it needs `requirements-pipeline.txt` and is not part of the Vercel web bundle.
+## SMS alerts and your data
 
-Limits to know: CSV uploads are capped at 4 MB (Vercel request limit is 4.5 MB); Hobby cron runs once a day within
-the scheduled hour; Hobby functions run up to 60 s (`vercel.json`). Full details in
-[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) section 17.
+- Alerts are sent about **once a month** after each forecast update, in **English or Tamil**.
+- Your mobile operator may charge for SMS. We cannot promise every message arrives on time.
+- We keep your registration details to send alerts and understand which crops farmers care about. We do
+  not sell your mobile number.
+- To **stop SMS** or **delete your data**, contact us using the footer details. We verify the request using
+  your registered mobile number.
+- An Owner can stop SMS (keeping your account) or delete your account, crop choices and SMS records.
+- SMS records are removed automatically **50 days** after sending. A deletion record keeps only the date,
+  action and admin — no name or phone number.
 
-## How the recommendation works
-For each crop with enough recent history: forecast monthly modal price -> sow month = next month ->
-harvest month = sow + ceil(avg_growth_days / 30) -> compare forecast price at harvest vs the last 12 months'
-average. Crops whose expected price is >= 5% above that average are ranked and texted.
+---
 
-## Known gaps / next steps
-- avg_growth_days are approximate (see `market/growth_data.py`) - replace with exact ICAR/TNAU figures.
-- Phone numbers are not verified (add Twilio Verify OTP at registration). There is no self-service unsubscribe link yet; an Owner can stop SMS or delete a verified farmer at `/staff/farmers/` (see [docs/DATA_AND_ACCOUNTS.md](docs/DATA_AND_ACCOUNTS.md)).
-- India SMS via Twilio needs DLT sender/template registration - sort this before launch.
-- Tamil SMS text should be reviewed by a native speaker.
-- Plain ARIMA ignores yearly seasonality; try SARIMAX (seasonal_order=(1,0,1,12)) and compare backtest MAPE.
+## Frequently asked questions
+
+**Is NilamTech free?**
+Yes. Registration and SMS advice are free. Your mobile operator may charge for SMS.
+
+**Do I need an app or a smartphone?**
+No. A basic phone that receives SMS is enough.
+
+**Do I need to log in?**
+No. There are no farmer logins. Register once and we text you.
+
+**Will I get SMS in Tamil?**
+Yes — choose Tamil during registration. The assistant also replies in Tamil if you ask in Tamil.
+
+**Which areas do you cover?**
+Tamil Nadu only, across its districts. If your district does not have enough local market history, we use
+Tamil Nadu-wide picks.
+
+**Can you guarantee the price?**
+No. Forecasts are statistical estimates based on past mandi prices. Weather, pests, policy and market shocks
+can change prices. Check your local mandi rate before you decide what to plant.
+
+**How do I stop SMS or delete my data?**
+Contact us using the footer details on the website and tell us your registered mobile number. We will
+verify the request before making changes.
+
+---
+
+## For the team
+
+Technical setup, data pipeline, forecasting, deployment, admin tools and troubleshooting live in:
+
+- [docs/DOCUMENTATION.md](docs/DOCUMENTATION.md) — developer and maintainer reference
+- [docs/DATA_AND_ACCOUNTS.md](docs/DATA_AND_ACCOUNTS.md) — internal data, account, retention and deletion policy

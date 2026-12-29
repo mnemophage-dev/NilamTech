@@ -1,5 +1,5 @@
 # Everything needed locally and for the monthly pipeline (clean_data, import_market_data,
-# run_forecasts, send_alerts). Not installed by Vercel.
+# run_forecasts, send_alerts). Not installed by Render's web service.
 -r requirements.txt
 numpy>=1.26
 statsmodels>=0.14
