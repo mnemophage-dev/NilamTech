@@ -1,6 +1,6 @@
 {% extends "market/base.html" %}
 {% block title %}Assistant - NilamTech{% endblock %}
-{% block description %}Ask the NilamTech rule-based assistant about crop picks for your district and soil, how forecasts work, SMS alerts and data deletion.{% endblock %}
+{% block description %}Ask the NilamTech rule-based assistant about registration, crop picks for your district and soil, how forecasts work, SMS alerts and data deletion.{% endblock %}
 {% block content %}
 <div class="page-banner"><div class="container">
   <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Assistant</p>
@@ -10,7 +10,7 @@
 
 <section class="section"><div class="container assistant-page">
   <div class="callout">
-    <p><strong>How this works:</strong> the assistant follows fixed rules and reads the latest forecast and crop list from this site. It does not use an AI service and does not save what you type. For account changes, contact us using the details in the footer.</p>
+    <p><strong>How this works:</strong> the assistant follows fixed rules and reads the latest forecast and crop list from this site. It does not use an AI service and does not save what you type. It cannot look up or change an account; account changes are handled separately by the team.</p>
   </div>
 
   <form class="assistant-form" method="post" action="{% url 'market:assistant' %}">

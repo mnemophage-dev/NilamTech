@@ -140,7 +140,7 @@ phone_validator = RegexValidator(r"^\+[1-9]\d{7,14}$", "Enter a valid phone numb
 
 
 # Bump this whenever market/templates/market/_terms_body.html changes in a way farmers must re-accept.
-TERMS_VERSION = "2026-12-v1"
+TERMS_VERSION = "2026-12-v2"
 
 
 class Farmer(models.Model):
