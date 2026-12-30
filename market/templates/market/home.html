@@ -2,89 +2,54 @@
 {% load static %}
 
 {% block hero %}
-<section class="hero" aria-roledescription="carousel" aria-label="Highlights">
-  <div class="hero__track" aria-live="off">
-    <article class="hero__slide is-active" aria-roledescription="slide" aria-label="1 of 4">
-      <img class="hero__img" src="{% static 'market/img/hero-1.svg' %}" alt="">
-      <div class="hero__shade"></div>
-      <div class="container hero__body"><div class="hero__box">
-        <h1>Know what the mandi may pay before you sow</h1>
-        <p>NilamTech studies years of Tamil Nadu market prices and tells you which crops look worth planting.</p>
-        <div class="btn-row"><a class="btn btn--saffron" href="{% url 'market:register' %}">Register for SMS alerts</a><a class="btn btn--ghost" href="#forecasts">See this season's picks</a></div>
-      </div></div>
-    </article>
-    <article class="hero__slide" aria-roledescription="slide" aria-label="2 of 4">
-      <img class="hero__img" src="{% static 'market/img/hero-2.svg' %}" alt="">
-      <div class="hero__shade"></div>
-      <div class="container hero__body"><div class="hero__box">
-        <h2>Plant for the price at harvest</h2>
-        <p>A crop that takes four months to grow needs a price forecast four months ahead. We match each crop's growing time to the price we expect then.</p>
-        <div class="btn-row"><a class="btn btn--saffron" href="{% url 'market:how_it_works' %}">See how it works</a></div>
-      </div></div>
-    </article>
-    <article class="hero__slide" aria-roledescription="slide" aria-label="3 of 4">
-      <img class="hero__img" src="{% static 'market/img/hero-3.svg' %}" alt="">
-      <div class="hero__shade"></div>
-      <div class="container hero__body"><div class="hero__box">
-        <h2>One text message. No app needed.</h2>
-        <p>Alerts reach any basic phone, in English or Tamil, after each monthly forecast update.</p>
-        <div class="btn-row"><a class="btn btn--saffron" href="{% url 'market:register' %}">Get SMS alerts</a></div>
-      </div></div>
-    </article>
-    <article class="hero__slide" aria-roledescription="slide" aria-label="4 of 4">
-      <img class="hero__img" src="{% static 'market/img/hero-4.svg' %}" alt="">
-      <div class="hero__shade"></div>
-      <div class="container hero__body"><div class="hero__box">
-        <h2>Honest about what we cannot know</h2>
-        <p>Every forecast is an estimate. We show how it is made, and a plain list of what no model can see.</p>
-        <div class="btn-row"><a class="btn btn--saffron" href="{% url 'market:how_it_works' %}#limits">What we cannot predict</a></div>
-      </div></div>
-    </article>
-  </div>
-  <div class="hero__controls">
-    <div class="hero__dots" role="group" aria-label="Choose slide"></div>
-    <button class="ctrl-btn" type="button" data-hero-prev aria-label="Previous slide">&#10094;</button>
-    <button class="ctrl-btn" type="button" data-hero-pause aria-label="Pause slideshow">Pause</button>
-    <button class="ctrl-btn" type="button" data-hero-next aria-label="Next slide">&#10095;</button>
+<section class="hero" aria-labelledby="hero-h">
+  <div class="container hero__grid">
+    <div class="hero__copy">
+      <p class="eyebrow">Tamil Nadu &middot; cereals &amp; millets</p>
+      <h1 id="hero-h">Know the price you are planting for.</h1>
+      <p class="hero__lead">NilamTech reads years of mandi prices for Tamil Nadu, carries each crop's price pattern forward with a method called ARIMA, and lines it up with the months you would sow and harvest. If a crop looks likely to sell clearly above its usual price, we tell you by SMS.</p>
+      <div class="btn-row">
+        <a class="btn" href="{% url 'market:register' %}">Register for SMS alerts</a>
+        <a class="btn btn--ghost" href="#forecasts">See this season's picks</a>
+      </div>
+      <p class="hero__note">Free alerts in English or Tamil. No app, no login, no OTP.</p>
+    </div>
+
+    <aside class="hero__panel" aria-label="Latest forecast">
+      <p class="eyebrow">Latest forecast</p>
+      {% if run %}
+        <p class="hero__data">Mandi prices through <strong>{{ run.data_through|date:"F Y" }}</strong>. Picks below use that run.</p>
+        {% for p in picks|slice:":2" %}
+        <a class="hero__pick" href="#forecasts">
+          <span><span class="hero__pick-name">{{ p.rec.crop.display_name }}</span>
+            <span class="hero__pick-meta">Harvest around {{ p.rec.harvest_month|date:"M Y" }} &middot; about &#8377;{{ p.rec.expected_price|floatformat:"0g" }}/quintal</span></span>
+          <span class="hero__pick-gain">+{{ p.rec.gain_pct|floatformat:0 }}%</span>
+        </a>
+        {% empty %}
+        <p class="hero__empty">No crop is expected to clear the 5% mark for the current filters. Open the picks table to try another district or soil.</p>
+        {% endfor %}
+        <div class="btn-row"><a class="btn btn--ghost btn--sm" href="#forecasts">Open the picks table</a></div>
+      {% else %}
+        <p class="hero__empty">The first monthly forecast has not been published yet. Register now and we will text you once there is a crop worth planting.</p>
+        <div class="btn-row"><a class="btn btn--sm" href="{% url 'market:register' %}">Register for SMS alerts</a></div>
+      {% endif %}
+    </aside>
   </div>
 </section>
 
-<section class="pillars" aria-label="Quick access">
-  <div class="container"><div class="pillars__grid">
-    <a class="pillar" href="#forecasts"><div class="pillar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></div><h3>Forecasts</h3><p>This season's picks</p></a>
-    <a class="pillar" href="#crops"><div class="pillar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22V9"/><path d="M12 13C7 13 5 9 5 5c4 0 7 2 7 8z"/><path d="M12 10c5 0 7-4 7-8-4 0-7 2-7 8z"/></svg></div><h3>Crops</h3><p>What we cover</p></a>
-    <a class="pillar" href="{% url 'market:how_it_works' %}"><div class="pillar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg></div><h3>How it works</h3><p>In plain words</p></a>
-    <a class="pillar" href="{% url 'market:how_it_works' %}#arima"><div class="pillar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V10M10 20V4M15 20v-7M20 20V8"/></svg></div><h3>What is ARIMA?</h3><p>Our forecasting method</p></a>
-    <a class="pillar" href="{% url 'market:register' %}"><div class="pillar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><h3>SMS alerts</h3><p>Register once</p></a>
-    <a class="pillar" href="{% url 'market:terms' %}"><div class="pillar__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16v.01"/></svg></div><h3>Terms</h3><p>Disclaimers, in plain words</p></a>
-  </div></div>
+<section class="principle" aria-label="The idea behind NilamTech">
+  <div class="container principle__inner">
+    <p class="eyebrow">The idea</p>
+    <p class="principle__text">A crop is planted for the market that will exist at harvest, not the one that exists on sowing day.</p>
+  </div>
 </section>
-
-<section class="flash" aria-label="News flash"><div class="container">
-  <div class="flashbar">
-    <div class="flashbar__label"><span class="flashbar__dot"></span><span class="t">News Flash</span></div>
-    <div class="flashbar__view"><div class="flashbar__track">
-      {% if run %}<span>Forecasts use mandi data through {{ run.data_through|date:"F Y" }}</span>{% endif %}
-      {% for p in picks|slice:":1" %}<span>Top pick: {{ p.rec.crop.display_name }}, expected {{ p.rec.gain_pct|floatformat:0 }}% above its 12-month average at harvest</span>{% endfor %}
-      <span>Register once and get alerts by SMS in English or Tamil</span>
-      <span>Forecasts are estimates, not guarantees. Read what we cannot predict</span>
-    </div></div>
-    <button class="flashbar__pause" type="button" aria-label="Pause announcements">&#10074;&#10074;</button>
-  </div>
-</div></section>
-
-<section class="idea" aria-label="Our idea"><div class="container">
-  <div class="idea__card">
-    <div class="idea__mark" aria-hidden="true">&ldquo;</div>
-    <div><p>Plant for the market that will exist at harvest, not the one that existed at sowing.</p><small>The idea behind NilamTech</small></div>
-  </div>
-</div></section>
 {% endblock %}
 
 {% block content %}
 <section class="section" id="forecasts"><div class="container grid-8-4">
   <div>
     <div class="heading reveal"><h2>This season's picks</h2></div>
+    <p class="lead">Crops that are normally sown in the coming months, ranked by the price expected around harvest. Narrow the list to your district and soil.</p>
 
     <form class="picker" method="get" action="{% url 'market:home' %}#forecasts" data-autosubmit>
       <div class="field"><label for="pick-district">Your district</label>
@@ -125,7 +90,7 @@
         {% endfor %}
         </tbody>
       </table>
-      <p class="footnote">Based on mandi data through {{ run.data_through|date:"F Y" }}. Only crops that are normally sown in the coming months are shown. "Past test miss" is how far off the model's price guesses were, on average, when we tested it on the last 6 months of known prices. <a href="{% url 'market:how_it_works' %}#limits">Read what this cannot tell you.</a></p>
+      <p class="footnote">Based on mandi data through {{ run.data_through|date:"F Y" }}. Only crops that are normally sown in the coming months are shown. "Past test miss" is the average gap between the model's guesses and real prices when we tested it on the last 6 known months. <a href="{% url 'market:how_it_works' %}#limits">Read what this cannot tell you.</a></p>
       {% elif run %}
       <div class="empty"><h3>No crop stands out for {{ area_label }}{% if soil_label %} on {{ soil_label|lower }}{% endif %}</h3>
         <p>In the latest forecast (data through {{ run.data_through|date:"F Y" }}), no crop that is normally sown in the next few months is expected to sell at least 5% above its recent average{% if soil %}, on a soil it suits{% endif %}. That is a result too. Picks change from month to month as sowing seasons come and go.</p>
@@ -141,39 +106,39 @@
   <aside aria-labelledby="updates-h">
     <div class="heading"><h2 id="updates-h">Market updates</h2></div>
     <div class="card">
-      <div class="vticker" tabindex="0" aria-label="Market updates, scrolling list"><ul>
+      <ul class="updates">
         {% for p in picks %}
-        <li><span class="date">Sow {{ p.rec.sow_month|date:"M Y" }}</span><br>{{ p.rec.crop.display_name }} ({{ area_label }}): about &#8377;{{ p.rec.expected_price|floatformat:"0g" }} per quintal expected around {{ p.rec.harvest_month|date:"M Y" }}, {{ p.rec.gain_pct|floatformat:0 }}% above the 12-month average.</li>
+        <li><span class="updates__date">Sow {{ p.rec.sow_month|date:"M Y" }}</span>{{ p.rec.crop.display_name }} ({{ area_label }}): about &#8377;{{ p.rec.expected_price|floatformat:"0g" }} per quintal expected around {{ p.rec.harvest_month|date:"M Y" }}, {{ p.rec.gain_pct|floatformat:0 }}% above the 12-month average.</li>
         {% endfor %}
-        {% if run %}<li><span class="date">Data</span><br>Latest forecast uses mandi prices through {{ run.data_through|date:"F Y" }}.</li>{% endif %}
-        <li><span class="date">Districts</span><br>Districts with enough market history get their own forecast. Others see Tamil Nadu-wide picks.</li>
-        <li><span class="date">Schedule</span><br>Forecasts are refreshed once a month, when new AgMarknet data arrives.</li>
-        <li><span class="date">Alerts</span><br>Registered farmers get an SMS for their district, in English or Tamil, after each refresh.</li>
-        <li><span class="date">Reminder</span><br>A forecast is an estimate. Check your local mandi rate before you sow.</li>
-      </ul></div>
-      <div class="ticker-foot"><span>Hover to pause</span><button type="button" data-ticker-pause>Pause</button></div>
+        {% if run %}<li><span class="updates__date">Data</span>Latest forecast uses mandi prices through {{ run.data_through|date:"F Y" }}.</li>{% endif %}
+        <li><span class="updates__date">Districts</span>Districts with enough market history get their own forecast. Others see Tamil Nadu-wide picks.</li>
+        <li><span class="updates__date">Schedule</span>Forecasts are refreshed once a month, when new AgMarknet data arrives.</li>
+        <li><span class="updates__date">Alerts</span>Registered farmers get an SMS for their district, in English or Tamil, after each refresh.</li>
+        <li><span class="updates__date">Reminder</span>A forecast is an estimate. Check your local mandi rate before you sow.</li>
+      </ul>
     </div>
   </aside>
 </div></section>
 
 <section class="section section--light" id="crops"><div class="container">
   <div class="heading reveal"><h2>Crops we cover</h2></div>
-  <p class="lead">Crops traded in Tamil Nadu mandis that have enough price history for a forecast. A crop's growing time and sowing months let us match it to the price we expect at harvest, and its soil preference lets us tailor picks to your land. These sowing and soil notes are approximate guides.</p>
+  <p class="lead">These are the cereals and millets traded in Tamil Nadu mandis with enough price history to forecast. A crop's growing time and sowing months tell us which harvest price to look up; its soil preference lets us narrow picks to your land. Sowing, harvest and soil notes are approximate guides.</p>
   {% if crops %}
-  <div class="crops">
+  <ul class="crop-index">
     {% for c in crops %}
-    <article class="cropcard" style="--i: {{ forloop.counter0 }}">
-      <div class="cropcard__img"><img src="{% static 'market/img/card-placeholder.svg' %}" alt="" loading="lazy"></div>
-      <div class="cropcard__body">
+    <li class="crop-entry">
+      <div class="crop-entry__head">
         <h3>{{ c.display_name }}</h3>
         <p class="ta"{% if c.display_name_ta %} lang="ta"{% endif %}>{{ c.display_name_ta|default:"&nbsp;" }}</p>
-        <span class="days">Harvest in ~{{ c.avg_growth_days }} days</span>
-        {% if c.sowing_summary %}<p class="meta"><strong>Sow:</strong> {{ c.sowing_summary }}</p>{% endif %}
-        {% if c.best_soils %}<p class="meta"><strong>Best on:</strong> {{ c.best_soils|join:", " }}</p>{% endif %}
       </div>
-    </article>
+      <dl class="crop-entry__facts">
+        <div><dt>Harvest</dt><dd>about {{ c.avg_growth_days }} days</dd></div>
+        {% if c.sowing_summary %}<div><dt>Sow</dt><dd>{{ c.sowing_summary }}</dd></div>{% endif %}
+        {% if c.best_soils %}<div><dt>Soil</dt><dd>{{ c.best_soils|join:", " }}</dd></div>{% endif %}
+      </dl>
+    </li>
     {% endfor %}
-  </div>
+  </ul>
   {% else %}
   <p class="muted">The crop list appears after the first forecast run.</p>
   {% endif %}
@@ -183,10 +148,10 @@
   <div>
     <div class="heading reveal"><h2>How a forecast is made</h2></div>
     <ol class="steps">
-      <li><strong>Collect</strong>Monthly mandi prices and arrivals for each crop and district, from public AgMarknet data.</li>
-      <li><strong>Find the pattern</strong>A method called ARIMA studies how prices moved before and continues that pattern forward.</li>
-      <li><strong>Match to your calendar and land</strong>We keep only crops that are sown in the coming months, add the growing time to find the harvest month, and check the price expected then. You can narrow picks by your district and soil.</li>
-      <li><strong>Tell you</strong>Crops expected to beat their recent average by 5% or more are sent to you by SMS.</li>
+      <li><strong>Collect</strong>Monthly mandi prices and arrivals for each crop and district, taken from public AgMarknet data.</li>
+      <li><strong>Find the pattern</strong>A method called ARIMA studies how prices moved in the past and carries that pattern forward.</li>
+      <li><strong>Match the calendar and the land</strong>We keep crops sown in the coming months, add their growing time to find the harvest month, and check the price expected then. Filters narrow it to your district and soil.</li>
+      <li><strong>Send a text</strong>Crops expected to beat their 12-month average by 5% or more go out by SMS after each monthly update.</li>
     </ol>
     <a class="btn" href="{% url 'market:how_it_works' %}">Read the plain-words guide</a>
   </div>
@@ -194,7 +159,7 @@
 </div></section>
 
 <section class="cta"><div class="container">
-  <div><h2>Get the next forecast on your phone</h2><p>Register once. It takes about two minutes.</p></div>
+  <div><h2>Get the next forecast on your phone</h2><p>One registration, about two minutes. No app to install.</p></div>
   <a class="btn btn--saffron" href="{% url 'market:register' %}">Register for SMS alerts</a>
 </div></section>
 {% endblock %}
