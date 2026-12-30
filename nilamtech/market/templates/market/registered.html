@@ -1,0 +1,15 @@
+{% extends "market/base.html" %}
+{% block title %}You are registered - NilamTech{% endblock %}
+{% block content %}
+<section class="section">
+  <div class="container done">
+    <svg class="done__tick" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M30 52 L45 66 L71 36"/></svg>
+    <h1>You are registered</h1>
+    <p class="lead">We will text you after the next monthly forecast whenever a crop looks worth planting for your district. If no crop clears the 5% mark that month, we stay quiet. The first message may take a few weeks.</p>
+    <div class="btn-row" style="justify-content:center">
+      <a class="btn" href="{% url 'market:home' %}#forecasts">See current forecasts</a>
+      <a class="btn btn--ghost" href="{% url 'market:how_it_works' %}">How a forecast is made</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

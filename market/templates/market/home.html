@@ -37,6 +37,8 @@
   </div>
 </section>
 
+<div class="container"><figure class="photo-slot photo-slot--wide"><span>Photo placeholder</span><figcaption>Paddy fields in Tamil Nadu</figcaption></figure></div>
+
 <section class="principle" aria-label="The idea behind NilamTech">
   <div class="container principle__inner">
     <p class="eyebrow">The idea</p>
@@ -120,6 +122,12 @@
   </aside>
 </div></section>
 
+<section class="section" aria-label="Photos"><div class="container photo-row">
+  <figure class="photo-slot "><span>Photo placeholder</span><figcaption>Farmers at work</figcaption></figure>
+  <figure class="photo-slot "><span>Photo placeholder</span><figcaption>A local mandi</figcaption></figure>
+  <figure class="photo-slot "><span>Photo placeholder</span><figcaption>Millet harvest</figcaption></figure>
+</div></section>
+
 <section class="section section--light" id="crops"><div class="container">
   <div class="heading reveal"><h2>Crops we cover</h2></div>
   <p class="lead">These are the cereals and millets traded in Tamil Nadu mandis with enough price history to forecast. A crop's growing time and sowing months tell us which harvest price to look up; its soil preference lets us narrow picks to your land. Sowing, harvest and soil notes are approximate guides.</p>
@@ -127,6 +135,7 @@
   <ul class="crop-index">
     {% for c in crops %}
     <li class="crop-entry">
+      <figure class="photo-slot "><span>Photo placeholder</span><figcaption>Crop photo</figcaption></figure>
       <div class="crop-entry__head">
         <h3>{{ c.display_name }}</h3>
         <p class="ta"{% if c.display_name_ta %} lang="ta"{% endif %}>{{ c.display_name_ta|default:"&nbsp;" }}</p>

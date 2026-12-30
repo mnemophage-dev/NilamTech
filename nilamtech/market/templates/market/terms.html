@@ -1,0 +1,14 @@
+{% extends "market/base.html" %}
+{% block title %}Terms and disclaimers - NilamTech{% endblock %}
+{% block content %}
+<div class="page-banner"><div class="container">
+  <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Terms and disclaimers</p>
+  <h1>Terms and disclaimers</h1>
+  <p>The short version: forecasts are careful estimates, not promises. These terms spell out what that means. Version {{ terms_version }}.</p>
+</div></div>
+<section class="section"><div class="container prose">
+  <div class="callout callout--danger"><p><strong>Important:</strong> NilamTech is not responsible for any loss of revenue, crop loss or other loss that follows from using our forecasts or messages.</p></div>
+  {% include "market/_terms_body.html" %}
+  <div class="btn-row"><a class="btn" href="{% url 'market:register' %}">Register for SMS alerts</a></div>
+</div></section>
+{% endblock %}

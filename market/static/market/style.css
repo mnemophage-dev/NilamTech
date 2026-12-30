@@ -614,3 +614,25 @@ html[data-contrast="high"] .reveal { opacity: 1 !important; transform: none !imp
   .bar i { width: var(--w); }
   .js .reveal { opacity: 1; transform: none; }
 }
+
+/* ---------- agriculture portal theme ---------- */
+:root { --font-head: "Noto Sans", "Noto Sans Tamil", sans-serif; --font-body: var(--font-head); }
+:root:not([data-theme="dark"]):not([data-contrast="high"]) { --white: #fff; --light: #f1f5ef; --line: #cfd8cc; --heading: #12442a; --navy: #12442a; --green: #176b3a; }
+h1, h2, h3, h4, .brand__name { font-weight: 700; letter-spacing: 0; }
+:lang(ta) h1, :lang(ta) h2, :lang(ta) h3 { line-height: 1.4; }
+:lang(ta) .menu a { padding-inline: .6rem; }
+.notice { background: #f3c552; color: #1c1c1c; font-size: .82rem; font-weight: 600; padding: .3rem 0; }
+.top-header { background: var(--navy); border-bottom: 4px solid #d99a1e; }
+.top-header .brand__name, .top-header .brand__name span, .top-header .brand__tag, .top-header .tool-btn, .top-header .textsize button { color: #fff; }
+.top-header .tool-btn, .top-header .textsize button { border-color: #ffffff80; min-height: 32px; }
+.top-header .tool-btn[aria-pressed="true"], .top-header [data-lang-toggle] { background: #fff; color: #12442a; }
+.top-header :focus-visible { outline-color: #f3c552; }
+@media (hover: hover) { .top-header .tool-btn:hover, .top-header .textsize button:hover { background: #fff; color: #12442a; } }
+:lang(ta) .eyebrow { letter-spacing: 0; }
+
+/* Photo placeholders: replace each <figure> contents with <img src="..." alt="..."> */
+.photo-slot { margin: 1rem 0; aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center; padding: .5rem; border: 2px dashed var(--line); background: var(--light); color: var(--muted); }
+.photo-slot span { font-weight: 700; }
+.photo-slot--wide { aspect-ratio: 21 / 7; min-height: 160px; }
+.photo-slot img { width: 100%; height: 100%; object-fit: cover; }
+.photo-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }

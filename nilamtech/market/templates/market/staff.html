@@ -1,0 +1,356 @@
+{% extends "market/base.html" %}
+{% block title %}Staff - NilamTech{% endblock %}
+{% block content %}
+<section class="section"><div class="container">
+{% if request.session.mfa %}
+<nav class="staffnav" aria-label="Staff">
+  <a href="/staff/">Staff home</a>
+  <a href="/staff/data/">Crop data</a>
+  {% if request.role == "owner" %}
+    <a href="/staff/admins/">Admins</a>
+    <a href="/staff/farmers/">Farmer requests</a>
+    <a href="/staff/messages/">Message history</a>
+    <a href="/admin/">Database admin</a>
+  {% endif %}
+  <span class="muted staffnav__who">Signed in as {{ request.user.username }}{% if request.role == "owner" %} (Owner){% elif request.role == "data" %} (Data admin){% endif %}</span>
+  <form method="post" action="/staff/logout/" class="staffnav__out">{% csrf_token %}<button type="submit" class="btn btn--ghost btn--sm">Sign out</button></form>
+</nav>
+{% endif %}
+
+{% if error %}<p class="callout callout--danger" role="alert"><strong>{{ error }}</strong></p>{% endif %}
+{% if message %}<p class="callout callout--green" role="status">{{ message }}</p>{% endif %}
+
+{% if page == "login" %}
+  <h1>Staff sign-in</h1>
+  <p class="lead">For NilamTech admins only. You need your password and the 6-digit code from your authenticator app. Any computer or phone browser works.</p>
+  <form method="post" class="staffform" novalidate>
+    {% csrf_token %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <div class="field"><label for="id_email">Email</label>
+      <input id="id_email" type="email" name="email" value="{{ email }}" autocomplete="username" required></div>
+    <div class="field"><label for="id_password">Password</label>
+      <input id="id_password" type="password" name="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="id_otp">Authenticator code</label>
+      <input id="id_otp" type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required>
+      <p class="help">The current 6-digit code in your authenticator app.</p></div>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+  <p class="staff-alt"><a href="/staff/join/">I have an invite code</a></p>
+
+{% elif page == "join" %}
+  <h1>Create admin account</h1>
+  <p class="lead">You need an invite code from an existing NilamTech admin. In your authenticator app choose &ldquo;Enter a setup key&rdquo; (time-based) and add this key:</p>
+  <p><code class="staffcode">{{ secret }}</code></p>
+  <form method="post" class="staffform" novalidate>
+    {% csrf_token %}
+    <div class="field"><label for="id_code">Invite code</label>
+      <input id="id_code" type="text" name="code" autocomplete="off" required></div>
+    <div class="field"><label for="id_email">Email</label>
+      <input id="id_email" type="email" name="email" autocomplete="username" required></div>
+    <div class="field"><label for="id_password">Password</label>
+      <input id="id_password" type="password" name="password" autocomplete="new-password" required>
+      <p class="help">At least 8 characters. Avoid common words, your email and all-number passwords.</p></div>
+    <div class="field"><label for="id_otp">Authenticator code</label>
+      <input id="id_otp" type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></div>
+    <button class="btn" type="submit">Create my admin account</button>
+  </form>
+  <p class="staff-alt">Already set up? <a href="/staff/login/">Sign in</a></p>
+
+{% elif page == "admins" %}
+  <h1>Admins</h1>
+  <p class="lead">Owners invite new admins by email. Every invite code works once, for that email only, and expires after {{ invite_hours }} hours. Data admins can review crop data; only Owners can manage admins and farmer requests.</p>
+  {% if code %}
+  <div class="callout callout--green">
+    <p><strong>Invite code for the new admin (shown only once):</strong> <code class="staffcode">{{ code }}</code></p>
+    <p>Send it to them separately. They open <code>/staff/join/</code> and enter this code, their email, a password and an authenticator code.</p>
+  </div>
+  {% endif %}
+
+  <section class="staffbox">
+    <h2>Invite an admin</h2>
+    <form method="post" class="staffform staffform--row" novalidate>
+      {% csrf_token %}
+      <div class="field"><label for="invite_email">Email</label>
+        <input id="invite_email" type="email" name="email" autocomplete="off" required></div>
+      <div class="field"><label for="invite_role">Role</label>
+        <select id="invite_role" name="role">
+          <option value="data">Data admin (crop data only)</option>
+          <option value="owner">Owner (all admin pages)</option>
+        </select></div>
+      <button class="btn" type="submit">Create invite</button>
+    </form>
+  </section>
+
+  {% if confirm_remove %}
+  <div class="callout callout--danger">
+    <h2>Remove {{ confirm_remove.user.username }}?</h2>
+    <p>Their sign-in stops working immediately and their account is anonymised (email and name erased). This cannot be undone; they would need a new invite to return.</p>
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="remove" value="{{ confirm_remove.pk }}">
+      <label class="agree"><input type="checkbox" name="confirm" value="yes" required>
+        <span>I confirm I want to remove this admin ({{ confirm_remove.get_role_display }}).</span></label>
+      <div class="btn-row">
+        <button class="btn" type="submit">Remove admin</button>
+        <a class="btn btn--ghost" href="/staff/admins/">Cancel</a>
+      </div>
+    </form>
+  </div>
+  {% endif %}
+
+  <h2>Current admins</h2>
+  <div class="tablewrap"><table class="stafftable">
+    <thead><tr><th scope="col">Email (login)</th><th scope="col">Role</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+    {% for p in people %}
+      <tr>
+        <td>{{ p.user.username }}</td>
+        <td>{{ p.get_role_display }}</td>
+        <td>{% if p.user.pk == request.user.pk %}<span class="muted">You</span>{% else %}<a href="/staff/admins/?remove={{ p.pk }}">Remove&hellip;</a>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+  <h2>Pending invites</h2>
+  <div class="tablewrap"><table class="stafftable">
+    <thead><tr><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Invited by</th><th scope="col">Expires</th></tr></thead>
+    <tbody>
+    {% for inv in invites %}
+      <tr>
+        <td>{{ inv.email }}</td>
+        <td>{% if inv.role == "owner" %}Owner{% else %}Data admin{% endif %}</td>
+        <td>{{ inv.created_by.username }}</td>
+        <td>{{ inv.expires_at|date:"j M Y, H:i" }}</td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="4" class="muted">No invites waiting.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+{% elif page == "farmers" %}
+  <h1>Farmer requests</h1>
+  <p class="lead">Only Owners can use this page. Verify that the request really comes from the phone&rsquo;s owner first, for example by calling the number back.</p>
+  <form method="post" class="staffform" novalidate>
+    {% csrf_token %}
+    <div class="field"><label for="farmer_phone">Registered mobile number</label>
+      <input id="farmer_phone" type="tel" name="phone" inputmode="tel" autocomplete="off" placeholder="98765 43210" required></div>
+    <fieldset class="field">
+      <legend>Action</legend>
+      <label><input type="radio" name="action" value="stop" checked> Stop SMS alerts (keep the account and land details)</label>
+      <label><input type="radio" name="action" value="delete"> Delete all data (account, crop choices and SMS logs)</label>
+    </fieldset>
+    <label class="agree"><input type="checkbox" name="confirm" value="yes" required>
+      <span>I have verified that this request comes from the owner of this number.</span></label>
+    <button class="btn" type="submit">Apply</button>
+  </form>
+  <div class="callout">
+    <p><strong>What happens on delete:</strong> the farmer record, crop choices and SMS logs are removed from the live database. A deletion record is kept with the date, action and admin only &mdash; no name, phone number or other personal details.</p>
+    <p><strong>Messages:</strong> SMS/message records are kept for {{ retention_days }} days after sending, then deleted automatically. Twilio&rsquo;s own logs and hosting backups are separate copies; see <code>docs/DATA_AND_ACCOUNTS.md</code> for how to clear them.</p>
+  </div>
+
+{% elif page == "data" %}
+  <h1>Crop data</h1>
+  <p class="lead">Upload AgMarknet files or enter a single edge-case row. Everything is cleaned and shown for preview first; nothing enters the live crop database until an admin approves it.</p>
+  <div class="staffgrid">
+    <section class="staffbox">
+      <h2>Upload AgMarknet CSV</h2>
+      <p class="muted">Use the district-level &ldquo;All Type of Report (All Grades)&rdquo; export with a District column (.csv, up to 4&nbsp;MB). The file goes through <code>scripts/clean_data.py</code>; bad rows are listed with the reasons.</p>
+      <form method="post" enctype="multipart/form-data" class="staffform">
+        {% csrf_token %}
+        <div class="field"><label for="id_file">CSV file</label>
+          <input id="id_file" type="file" name="file" accept=".csv,text/csv" required></div>
+        <button class="btn" type="submit">Clean and preview</button>
+      </form>
+    </section>
+    <section class="staffbox">
+      <h2>Manual entry (edge cases)</h2>
+      <form method="post" class="staffform" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="manual" value="1">
+        <div class="field"><label for="m_crop">Crop</label>
+          <select id="m_crop" name="crop" required>{% for c in crops %}<option{% if c == manual.crop %} selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="m_district">District</label>
+          <select id="m_district" name="district" required>{% for d in districts %}<option{% if d == manual.district %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="m_month">Month</label>
+          <input id="m_month" type="month" name="month" value="{{ manual.month }}" max="{{ latest_month }}" required>
+          <p class="help">Completed months only (up to {{ latest_month }}).</p></div>
+        <div class="field"><label for="m_qty">Arrivals (tonnes)</label>
+          <input id="m_qty" type="number" step="0.01" min="0.01" name="qty" value="{{ manual.qty }}" inputmode="decimal" required></div>
+        <div class="field"><label for="m_price">Modal price (Rs/quintal)</label>
+          <input id="m_price" type="number" step="0.01" min="0.01" name="price" value="{{ manual.price }}" inputmode="decimal" required></div>
+        <button class="btn" type="submit">Preview</button>
+      </form>
+    </section>
+  </div>
+
+  <h2>Waiting for approval</h2>
+  <div class="tablewrap"><table class="stafftable">
+    <thead><tr><th scope="col">Batch</th><th scope="col">Source</th><th scope="col">Submitted by</th><th scope="col">Submitted</th><th scope="col">Action</th></tr></thead>
+    <tbody>
+    {% for b in batches %}
+      <tr>
+        <td>#{{ b.pk }}</td>
+        <td>{{ b.source }}</td>
+        <td>{{ b.created_by.username }}</td>
+        <td>{{ b.created_at|date:"j M Y, H:i" }}</td>
+        <td><a href="/staff/data/{{ b.pk }}/">Review batch #{{ b.pk }}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="5" class="muted">Nothing is waiting for approval.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+  {% if recent %}
+  <h2>Recent decisions</h2>
+  <div class="tablewrap"><table class="stafftable">
+    <thead><tr><th scope="col">Batch</th><th scope="col">Source</th><th scope="col">Decision</th><th scope="col">Submitted by</th><th scope="col">Reviewed by</th><th scope="col">Reviewed</th></tr></thead>
+    <tbody>
+    {% for b in recent %}
+      <tr>
+        <td>#{{ b.pk }}</td>
+        <td>{{ b.source }}</td>
+        <td>{{ b.status|capfirst }}</td>
+        <td>{{ b.created_by.username }}</td>
+        <td>{% if b.reviewed_by %}{{ b.reviewed_by.username }}{% else %}<span class="muted">&ndash;</span>{% endif %}</td>
+        <td>{% if b.reviewed_at %}{{ b.reviewed_at|date:"j M Y, H:i" }}{% else %}<span class="muted">&ndash;</span>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+
+  <p class="muted">After approving a batch, run <code>python manage.py run_forecasts</code> to refresh forecasts, picks and SMS content.</p>
+
+{% elif page == "review" %}
+  <h1>Review batch #{{ batch.pk }}</h1>
+  <p class="lead">{{ batch.source }} &middot; submitted by {{ batch.created_by.username }} on {{ batch.created_at|date:"j M Y, H:i" }}</p>
+  <p><strong>{{ batch.rows|length }} row{{ batch.rows|length|pluralize }}</strong> ready.
+    {{ overwrites }} would overwrite an existing crop + district + month record (the new value replaces it).</p>
+
+  {% if batch.dropped %}
+  <div class="callout">
+    <h3>Rows removed by the cleaner</h3>
+    <ul>{% for reason, n in batch.dropped.items %}<li>{{ reason }}: <strong>{{ n }}</strong></li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <form method="post" class="btn-row">
+    {% csrf_token %}
+    <button class="btn" type="submit" name="decision" value="approve">Approve and save to crop database</button>
+    <button class="btn btn--ghost" type="submit" name="decision" value="reject">Reject</button>
+    <a class="btn btn--ghost" href="/staff/data/">Back without saving</a>
+  </form>
+  <p class="muted">Approving creates missing crops, updates matching crop + district + month records, and adds sowing/soil profiles for new crops. It does not run forecasts automatically.</p>
+
+  {% if sample %}
+  <div class="tablewrap"><table class="stafftable">
+    <caption>Preview: first {{ sample|length }} row{{ sample|length|pluralize }} of {{ batch.rows|length }}</caption>
+    <thead><tr><th scope="col">Crop</th><th scope="col">District</th><th scope="col">Month</th><th scope="col">Arrivals (tonnes)</th><th scope="col">Modal price (Rs/quintal)</th></tr></thead>
+    <tbody>
+    {% for r in sample %}<tr><td>{{ r.0 }}</td><td>{{ r.1 }}</td><td>{{ r.2 }}</td><td>{{ r.3|floatformat:2 }}</td><td>{{ r.4|floatformat:2 }}</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% endif %}
+
+{% elif page == "messages" %}
+  <h1>Message history</h1>
+  <p class="lead">SMS alerts from the last {{ retention_days }} days. Phone numbers are masked here; full farmer details stay in the Owner-only Database admin. Messages older than {{ retention_days }} days are removed by the daily retention cleanup.</p>
+
+  <div class="statgrid">
+    <div class="stat"><span class="stat__label">Messages kept</span><strong class="stat__value">{{ summary.total }}</strong><span class="stat__note">within the {{ retention_days }}-day window</span></div>
+    <div class="stat"><span class="stat__label">Sent or delivered</span><strong class="stat__value">{{ summary.sent }}</strong></div>
+    <div class="stat"><span class="stat__label">Pending / queued</span><strong class="stat__value">{{ summary.pending }}</strong></div>
+    <div class="stat"><span class="stat__label">Failed / undelivered</span><strong class="stat__value">{{ summary.issue }}</strong></div>
+  </div>
+
+  <form class="filters" method="get" action="/staff/messages/">
+    <div class="field"><label for="msg-status">Delivery status</label>
+      <select id="msg-status" name="status">
+        <option value="">All statuses</option>
+        {% for s in statuses %}<option value="{{ s }}"{% if s == status %} selected{% endif %}>{{ s|capfirst }}</option>{% endfor %}
+      </select></div>
+    <div class="field"><label for="msg-district">Farmer district</label>
+      <select id="msg-district" name="district">
+        <option value="">All districts</option>
+        {% for d in districts %}<option value="{{ d }}"{% if d == district %} selected{% endif %}>{{ d }}</option>{% endfor %}
+      </select></div>
+    <div class="btn-row filters__actions">
+      <button class="btn" type="submit">Filter</button>
+      {% if status or district %}<a class="btn btn--ghost" href="/staff/messages/">Clear</a>{% endif %}
+    </div>
+  </form>
+
+  <div class="tablewrap"><table class="stafftable">
+    <caption>{{ page_obj.paginator.count }} message{{ page_obj.paginator.count|pluralize }}{% if status or district %} matching your filters{% endif %}, newest first</caption>
+    <thead><tr><th scope="col">Sent</th><th scope="col">Recipient</th><th scope="col">District</th><th scope="col">Language</th><th scope="col">Status</th><th scope="col">Message</th></tr></thead>
+    <tbody>
+    {% for log in page_obj %}
+      <tr>
+        <td>{{ log.sent_at|date:"j M Y, H:i" }}</td>
+        <td>{{ log.farmer.masked_phone }}<br><span class="muted">Farmer #{{ log.farmer.pk }}</span></td>
+        <td>{{ log.farmer.district|default:"&ndash;" }}</td>
+        <td>{{ log.farmer.get_language_display }}</td>
+        <td><span class="status-pill status-pill--{{ log.status }}">{{ log.status|capfirst }}</span>{% if log.error %}<br><small class="error">{{ log.error }}</small>{% endif %}</td>
+        <td><div class="smsbody">{{ log.body }}</div></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="6" class="muted">{% if status or district %}No messages match these filters.{% else %}No messages have been sent yet.{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+  {% if page_obj.has_other_pages %}
+  <nav class="pager" aria-label="Message history pages">
+    {% if page_obj.has_previous %}<a href="?status={{ status|urlencode }}&amp;district={{ district|urlencode }}&amp;page={{ page_obj.previous_page_number }}">&larr; Newer messages</a>{% endif %}
+    <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?status={{ status|urlencode }}&amp;district={{ district|urlencode }}&amp;page={{ page_obj.next_page_number }}">Older messages &rarr;</a>{% endif %}
+  </nav>
+  {% endif %}
+
+  <p><a href="/staff/">Back to dashboard</a></p>
+
+{% else %}
+  <h1>Staff dashboard</h1>
+  <p class="lead">Signed in as {{ request.user.username }}{% if request.role == "owner" %} (Owner){% else %} (Data admin){% endif %}.</p>
+
+  <div class="statgrid">
+    <div class="stat"><span class="stat__label">Latest forecast</span><strong class="stat__value">{{ stats.run.data_through|date:"M Y"|default:"Not run yet" }}</strong><span class="stat__note">{% if stats.run %}Generated {{ stats.run.created_at|date:"j M Y, H:i" }} &middot; {{ stats.pick_count }} pick{{ stats.pick_count|pluralize }}{% else %}Run <code>run_forecasts</code> to create the first picks{% endif %}</span></div>
+    <div class="stat"><span class="stat__label">Crops forecastable</span><strong class="stat__value">{{ stats.crop_count }}</strong><span class="stat__note">in the latest run</span></div>
+    <div class="stat"><span class="stat__label">Batches waiting</span><strong class="stat__value">{{ stats.pending }}</strong><span class="stat__note">crop-data batches need review</span></div>
+    {% if request.role == "owner" %}
+    <div class="stat"><span class="stat__label">Registered farmers</span><strong class="stat__value">{{ stats.farmers_total }}</strong><span class="stat__note">{{ stats.farmers_active }} active &middot; {{ stats.farmers_sms }} receiving SMS</span></div>
+    <div class="stat"><span class="stat__label">Messages kept</span><strong class="stat__value">{{ stats.messages_total }}</strong><span class="stat__note">{{ stats.messages_issue }} failed/undelivered{% if stats.last_message_at %} &middot; latest {{ stats.last_message_at|date:"j M Y, H:i" }}{% endif %}</span></div>
+    {% endif %}
+  </div>
+
+  <div class="staffcards">
+    <a class="staffcard" href="/staff/data/">
+      <h2>Crop data</h2>
+      <p>Upload a cleaned AgMarknet CSV or enter one row, then review before it goes live. {{ pending }} batch{{ pending|pluralize:"es" }} waiting.</p>
+    </a>
+    {% if request.role == "owner" %}
+    <a class="staffcard" href="/staff/messages/">
+      <h2>Message history</h2>
+      <p>See recent crop-alert SMS, delivery status and failed messages. Numbers are masked.</p>
+    </a>
+    <a class="staffcard" href="/staff/admins/">
+      <h2>Admins</h2>
+      <p>Invite a new admin, see pending invites, or remove an admin account.</p>
+    </a>
+    <a class="staffcard" href="/staff/farmers/">
+      <h2>Farmer requests</h2>
+      <p>Stop SMS for a verified number, or delete a farmer&rsquo;s account and messages.</p>
+    </a>
+    <a class="staffcard" href="/admin/">
+      <h2>Database admin</h2>
+      <p>Inspect crops, market records, forecasts, recommendations and SMS delivery status.</p>
+    </a>
+    {% endif %}
+  </div>
+  <p class="muted">Data admins can manage crop data. Only Owners can see message history, invite/remove admins, handle farmer requests, or open the database admin.</p>
+{% endif %}
+</div></section>
+{% endblock %}
