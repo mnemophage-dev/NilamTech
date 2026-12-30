@@ -183,26 +183,26 @@ MESSAGES = {
     },
     "account_edit": {
         "en": "This assistant cannot look up or change accounts. To update your details, or if your number "
-              "is already registered, contact us using the details in the footer. Include your registered "
+              "is already registered, contact the NilamTech team. Include your registered "
               "mobile number; never send passwords or OTPs.",
         "ta": "இந்த உதவியாளரால் கணக்கைப் பார்க்கவோ மாற்றவோ முடியாது. எண் அல்லது விவரங்களை மாற்ற, அல்லது எண் "
-              "ஏற்கனவே பதிவு செய்யப்பட்டிருந்தால், பக்கத்தின் அடிப்பகுதியில் உள்ள தொடர்பு விவரங்களைப் "
-              "பயன்படுத்தவும். பதிவு செய்த மொபைல் எண்ணைக் குறிப்பிடுங்கள்; கடவுச்சொல் அல்லது OTP அனுப்ப வேண்டாம்.",
+              "ஏற்கனவே பதிவு செய்யப்பட்டிருந்தால், நிலம்டெக் குழுவைத் தொடர்பு கொள்ளவும். "
+              "பதிவு செய்த மொபைல் எண்ணைக் குறிப்பிடுங்கள்; கடவுச்சொல் அல்லது OTP அனுப்ப வேண்டாம்.",
     },
     "privacy": {
-        "en": "To stop SMS or delete your data, contact us using the details in the footer. Tell us your "
+        "en": "To stop SMS or delete your data, contact the NilamTech team. Tell us your "
               "registered mobile number so we can verify the request. An Owner can stop SMS or delete your "
               "account and data; SMS logs are removed after 50 days. A deletion record keeps only the date, "
               "action and admin.",
-        "ta": "SMS நிறுத்த அல்லது உங்கள் தரவை நீக்க, பக்கத்தின் அடிப்பகுதியில் உள்ள தொடர்பு விவரங்களைப் "
-              "பயன்படுத்தவும். சரிபார்ப்புக்கு பதிவு செய்த மொபைல் எண்ணைக் கூறவும். SMS பதிவுகள் 50 "
+        "ta": "SMS நிறுத்த அல்லது உங்கள் தரவை நீக்க, நிலம்டெக் குழுவைத் தொடர்பு கொள்ளவும். சரிபார்ப்புக்கு "
+              "பதிவு செய்த மொபைல் எண்ணைக் கூறவும். SMS பதிவுகள் 50 "
               "நாட்களுக்குப் பிறகு நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் தேதி, செயல், நிர்வாகி மட்டுமே இருக்கும்.",
     },
     "contact": {
-        "en": "Contact details are in the footer of every page. This assistant is automated and cannot read "
-              "or change your account. Never share passwords or OTPs.",
-        "ta": "தொடர்பு விவரங்கள் ஒவ்வொரு பக்கத்தின் அடிப்பகுதியிலும் உள்ளன. இது தானியங்கி உதவியாளர்; உங்கள் "
-              "கணக்கைப் பார்க்கவோ மாற்றவோ முடியாது. கடவுச்சொல் அல்லது OTP பகிர வேண்டாம்.",
+        "en": "This website does not list a phone number or email yet. This assistant is automated and cannot "
+              "read or change your account. Never share passwords or OTPs.",
+        "ta": "இந்த இணையதளத்தில் தொலைபேசி எண் அல்லது மின்னஞ்சல் இன்னும் பட்டியலிடப்படவில்லை. இது தானியங்கி "
+              "உதவியாளர்; உங்கள் கணக்கைப் பார்க்கவோ மாற்றவோ முடியாது. கடவுச்சொல் அல்லது OTP பகிர வேண்டாம்.",
     },
     "thanks": {
         "en": "You are welcome. Ask me again any time about registration, SMS alerts or crop picks.",

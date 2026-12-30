@@ -152,7 +152,7 @@ class RegistrationHelpTests(ChatbotFixtureMixin, TestCase):
             "Step 2": ("register_step2", "Your land"),
             "Step 3": ("register_step3", "Terms and consent"),
             "What happens after registering?": ("after_register", "confirmation"),
-            "My number is already registered": ("account_edit", "footer"),
+            "My number is already registered": ("account_edit", "NilamTech team"),
         }
         for question, (intent, text) in cases.items():
             r = chatbot.answer(question)
