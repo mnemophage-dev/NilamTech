@@ -41,7 +41,7 @@ You do not need a smartphone app or computer skills — a basic mobile phone is 
 5. **We text you.** After each monthly forecast update, registered farmers get a short SMS with their top picks.
 
 Forecasts use statistics, not magic. Weather, pests, policy changes and market shocks can change prices in
-ways no one can predict. Read [How it works](https://nilamtech.example/how-it-works/) on the website for a
+ways no one can predict. Read [How it works](https://nilamtech.onrender.com/how-it-works/) on the website for a
 longer plain-language explanation.
 
 ---
@@ -84,8 +84,7 @@ forecast update, in your chosen language.
 ### Already registered or need to change something?
 
 This website does not have farmer logins. To change your number or details, stop SMS, or delete your data,
-contact us using the details in the website footer. Include your registered mobile number — **never send
-passwords or OTPs**.
+contact the NilamTech team. Include your registered mobile number — **never send passwords or OTPs**.
 
 ---
 
@@ -93,12 +92,12 @@ passwords or OTPs**.
 
 | Page | What it is for |
 |---|---|
-| **Home** | This season's crop picks for your district and soil, an updates ticker, and the crops we cover |
+| **Home** | This season's crop picks for your district and soil, market updates, and the crops we cover |
 | **How it works** | A plain-language explanation of forecasts and their limits |
 | **Register** | The three-step SMS registration form |
 | **Assistant** | Ask short questions about registration, crops, forecasts, SMS or your data — English or Tamil |
 | **Terms** | Full terms and disclaimers |
-| **Credits** | About the student project (Envision 2K26) |
+| **Credits** | About team supernova., Team 44 at Envision 2026, and the project mentors |
 
 **Display options** in the header on every public page: **Dark mode**, **High contrast**, **E-reader**
 (calmer text layout, floating chat hidden) and text size **A- / A / A+**. Your choices stay saved in your
@@ -126,8 +125,8 @@ cannot change accounts. Questions typed in Tamil get replies in Tamil.
 - Your mobile operator may charge for SMS. We cannot promise every message arrives on time.
 - We keep your registration details to send alerts and understand which crops farmers care about. We do
   not sell your mobile number.
-- To **stop SMS** or **delete your data**, contact us using the footer details. We verify the request using
-  your registered mobile number.
+- To **stop SMS** or **delete your data**, contact the NilamTech team. We verify the request using your
+  registered mobile number.
 - An Owner can stop SMS (keeping your account) or delete your account, crop choices and SMS records.
 - SMS records are removed automatically **50 days** after sending. A deletion record keeps only the date,
   action and admin — no name or phone number.
@@ -157,8 +156,8 @@ No. Forecasts are statistical estimates based on past mandi prices. Weather, pes
 can change prices. Check your local mandi rate before you decide what to plant.
 
 **How do I stop SMS or delete my data?**
-Contact us using the footer details on the website and tell us your registered mobile number. We will
-verify the request before making changes.
+Contact the NilamTech team and tell us your registered mobile number. We will verify the request before
+making changes.
 
 ---
 
