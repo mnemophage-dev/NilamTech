@@ -6,8 +6,8 @@
   <div class="container hero__grid">
     <div class="hero__copy">
       <p class="eyebrow">Tamil Nadu &middot; cereals &amp; millets</p>
-      <h1 id="hero-h">Know the price you are planting for.</h1>
-      <p class="hero__lead">NilamTech reads years of mandi prices for Tamil Nadu, carries each crop's price pattern forward with a method called ARIMA, and lines it up with the months you would sow and harvest. If a crop looks likely to sell clearly above its usual price, we tell you by SMS.</p>
+      <h1 id="hero-h">See what your crop may sell for.</h1>
+      <p class="hero__lead">We study past market prices in Tamil Nadu and estimate what each crop may sell for at harvest. If a crop looks likely to fetch more than usual, we send you a text message.</p>
       <div class="btn-row">
         <a class="btn" href="{% url 'market:register' %}">Register for SMS alerts</a>
         <a class="btn btn--ghost" href="#forecasts">See this season's picks</a>
@@ -37,12 +37,19 @@
   </div>
 </section>
 
+<nav class="container services" aria-label="Services">
+  <a href="{% url 'market:register' %}"><span>Register for SMS alerts</span><small>Free crop advice on your phone</small></a>
+  <a href="#forecasts"><span>See this season's picks</span><small>By district and soil</small></a>
+  <a href="#crops"><span>Crops we cover</span><small>Sowing time and soil</small></a>
+  <a href="{% url 'market:assistant' %}"><span>Ask the assistant</span><small>Help in Tamil or English</small></a>
+</nav>
+
 <div class="container"><figure class="photo-slot photo-slot--wide"><span>Photo placeholder</span><figcaption>Paddy fields in Tamil Nadu</figcaption></figure></div>
 
 <section class="principle" aria-label="The idea behind NilamTech">
   <div class="container principle__inner">
     <p class="eyebrow">The idea</p>
-    <p class="principle__text">A crop is planted for the market that will exist at harvest, not the one that exists on sowing day.</p>
+    <p class="principle__text">The price that matters is the price on the day you sell.</p>
   </div>
 </section>
 {% endblock %}
@@ -51,7 +58,7 @@
 <section class="section" id="forecasts"><div class="container grid-8-4">
   <div>
     <div class="heading reveal"><h2>This season's picks</h2></div>
-    <p class="lead">Crops that are normally sown in the coming months, ranked by the price expected around harvest. Narrow the list to your district and soil.</p>
+    <p class="lead">These crops can be sown in the coming months. Choose your district and soil to see which may sell well.</p>
 
     <form class="picker" method="get" action="{% url 'market:home' %}#forecasts" data-autosubmit>
       <div class="field"><label for="pick-district">Your district</label>
@@ -130,7 +137,7 @@
 
 <section class="section section--light" id="crops"><div class="container">
   <div class="heading reveal"><h2>Crops we cover</h2></div>
-  <p class="lead">These are the cereals and millets traded in Tamil Nadu mandis with enough price history to forecast. A crop's growing time and sowing months tell us which harvest price to look up; its soil preference lets us narrow picks to your land. Sowing, harvest and soil notes are approximate guides.</p>
+  <p class="lead">We cover cereals and millets that have enough price records. Sowing times and soil types are a general guide.</p>
   {% if crops %}
   <ul class="crop-index">
     {% for c in crops %}
@@ -157,10 +164,10 @@
   <div>
     <div class="heading reveal"><h2>How a forecast is made</h2></div>
     <ol class="steps">
-      <li><strong>Collect</strong>Monthly mandi prices and arrivals for each crop and district, taken from public AgMarknet data.</li>
-      <li><strong>Find the pattern</strong>A method called ARIMA studies how prices moved in the past and carries that pattern forward.</li>
-      <li><strong>Match the calendar and the land</strong>We keep crops sown in the coming months, add their growing time to find the harvest month, and check the price expected then. Filters narrow it to your district and soil.</li>
-      <li><strong>Send a text</strong>Crops expected to beat their 12-month average by 5% or more go out by SMS after each monthly update.</li>
+      <li><strong>Collect prices</strong>We use public market price records from AgMarknet.</li>
+      <li><strong>Study the trend</strong>We look at how prices moved before and estimate where they may go.</li>
+      <li><strong>Check your season and soil</strong>We look at when you can sow, when you would harvest, and what suits your land.</li>
+      <li><strong>Send a message</strong>You get an SMS when a crop may sell at least 5% above its average for the past year.</li>
     </ol>
     <a class="btn" href="{% url 'market:how_it_works' %}">Read the plain-words guide</a>
   </div>
@@ -168,7 +175,7 @@
 </div></section>
 
 <section class="cta"><div class="container">
-  <div><h2>Get the next forecast on your phone</h2><p>One registration, about two minutes. No app to install.</p></div>
+  <div><h2>Get the next forecast on your phone</h2><p>Signing up takes about two minutes. You do not need an app.</p></div>
   <a class="btn btn--saffron" href="{% url 'market:register' %}">Register for SMS alerts</a>
 </div></section>
 {% endblock %}

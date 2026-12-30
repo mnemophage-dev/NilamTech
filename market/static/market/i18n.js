@@ -2,17 +2,18 @@
    To translate more, add "English text": "தமிழ்" below (exact text, single spaces). */
 (function () {
   var T = {
+"Free crop advice on your phone":"உங்கள் கைபேசியில் இலவசப் பயிர் ஆலோசனை","By district and soil":"மாவட்டம் மற்றும் மண் வாரியாக","Sowing time and soil":"விதைப்புக் காலமும் மண்ணும்","Ask the assistant":"உதவியாளரிடம் கேளுங்கள்","Help in Tamil or English":"தமிழ் அல்லது ஆங்கிலத்தில் உதவி",
 "Photo placeholder":"புகைப்பட இடம்","Paddy fields in Tamil Nadu":"தமிழ்நாட்டின் நெல் வயல்கள்","Farmers at work":"பணியில் விவசாயிகள்","A local mandi":"உள்ளூர் மண்டி","Millet harvest":"சிறுதானிய அறுவடை","Crop photo":"பயிர்ப் படம்",
-"NilamTech reads years of mandi prices for Tamil Nadu, carries each crop's price pattern forward with a method called ARIMA, and lines it up with the months you would sow and harvest. If a crop looks likely to sell clearly above its usual price, we tell you by SMS.":"NilamTech தமிழ்நாட்டின் பல ஆண்டு மண்டி விலைகளை ஆய்ந்து, ARIMA முறையில் விலைப் போக்கைக் கணித்து, விதைப்பு மற்றும் அறுவடை மாதங்களுடன் ஒப்பிடுகிறது. ஒரு பயிர் வழக்கத்தை விட நல்ல விலை பெறும் எனத் தெரிந்தால் SMS மூலம் தெரிவிக்கிறோம்.",
-"Crops that are normally sown in the coming months, ranked by the price expected around harvest. Narrow the list to your district and soil.":"வரும் மாதங்களில் விதைக்கப்படும் பயிர்கள், அறுவடைக்கால எதிர்பார்ப்பு விலையின்படி வரிசைப்படுத்தப்பட்டுள்ளன. உங்கள் மாவட்டம், மண் வகையைத் தேர்வு செய்க.",
-"Three short steps, about two minutes. Register once and we text you after each monthly forecast whenever a crop looks worth planting in your district.":"மூன்று எளிய படிகள், சுமார் இரண்டு நிமிடங்கள். ஒருமுறை பதிவு செய்தால், உங்கள் மாவட்டத்துக்கு ஏற்ற பயிர் இருக்கும்போது மாதாந்திர முன்கணிப்புக்குப் பின் SMS அனுப்புவோம்.",
-"Your mobile number is used only for crop alerts. No OTP or app is involved.":"உங்கள் கைபேசி எண் பயிர்த் தகவலுக்கு மட்டுமே. OTP, செயலி தேவையில்லை.",
+"We study past market prices in Tamil Nadu and estimate what each crop may sell for at harvest. If a crop looks likely to fetch more than usual, we send you a text message.":"NilamTech தமிழ்நாட்டின் பல ஆண்டு மண்டி விலைகளை ஆய்ந்து, ARIMA முறையில் விலைப் போக்கைக் கணித்து, விதைப்பு மற்றும் அறுவடை மாதங்களுடன் ஒப்பிடுகிறது. ஒரு பயிர் வழக்கத்தை விட நல்ல விலை பெறும் எனத் தெரிந்தால் SMS மூலம் தெரிவிக்கிறோம்.",
+"These crops can be sown in the coming months. Choose your district and soil to see which may sell well.":"வரும் மாதங்களில் விதைக்கப்படும் பயிர்கள், அறுவடைக்கால எதிர்பார்ப்பு விலையின்படி வரிசைப்படுத்தப்பட்டுள்ளன. உங்கள் மாவட்டம், மண் வகையைத் தேர்வு செய்க.",
+"Sign up in three short steps. We will message you when a crop looks worth planting in your district.":"மூன்று எளிய படிகள், சுமார் இரண்டு நிமிடங்கள். ஒருமுறை பதிவு செய்தால், உங்கள் மாவட்டத்துக்கு ஏற்ற பயிர் இருக்கும்போது மாதாந்திர முன்கணிப்புக்குப் பின் SMS அனுப்புவோம்.",
+"We use your number only for crop messages. You do not need an OTP or app.":"உங்கள் கைபேசி எண் பயிர்த் தகவலுக்கு மட்டுமே. OTP, செயலி தேவையில்லை.",
 "Skip to main content":"முதன்மை உள்ளடக்கத்திற்குச் செல்க","Dark mode":"இருள் நிலை","High contrast":"அதிக மாறுபாடு","E-reader":"வாசிப்பு நிலை","Menu":"பட்டியல்",
 "Home":"முகப்பு","Forecasts":"விலை முன்கணிப்பு","Crops":"பயிர்கள்","How it works":"செயல்படும் விதம்","Assistant":"உதவியாளர்","Terms":"விதிமுறைகள்","Get SMS alerts":"SMS தகவல் பெறுக",
 "Independent student project. Not a government website.":"இது மாணவர் திட்டம். அரசு இணையதளம் அல்ல.",
 "Harvest-time price forecasts for Tamil Nadu":"தமிழ்நாட்டுக்கான அறுவடைக்கால விலை முன்கணிப்பு",
 "Tamil Nadu · cereals & millets":"தமிழ்நாடு · தானியங்கள் மற்றும் சிறுதானியங்கள்",
-"Know the price you are planting for.":"விதைக்கும் முன் விலையை அறியுங்கள்.",
+"See what your crop may sell for.":"விதைக்கும் முன் விலையை அறியுங்கள்.",
 "Register for SMS alerts":"SMS தகவலுக்குப் பதிவு செய்க","See this season's picks":"இப்பருவப் பரிந்துரைகளைக் காண்க",
 "Free alerts in English or Tamil. No app, no login, no OTP.":"தமிழ் அல்லது ஆங்கிலத்தில் இலவசத் தகவல். செயலி, உள்நுழைவு, OTP தேவையில்லை.",
 "Latest forecast":"சமீபத்திய முன்கணிப்பு","This season's picks":"இப்பருவப் பரிந்துரைகள்","Your district":"உங்கள் மாவட்டம்","Your soil":"உங்கள் மண்","All Tamil Nadu":"தமிழ்நாடு முழுவதும்","Any soil":"எந்த மண்ணும்","Show picks":"பரிந்துரைகளைக் காட்டு",

@@ -5,7 +5,7 @@
 <div class="page-banner"><div class="container">
   <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / How it works</p>
   <h1>How NilamTech works</h1>
-  <p>No statistics background needed. Here is the whole path from old mandi prices to a message on your phone, and the places where it can go wrong.</p>
+  <p>See how old market prices become a message on your phone, and where an estimate can go wrong.</p>
 </div></div>
 
 <section class="section"><div class="container">
@@ -17,11 +17,11 @@
   <div class="explain-grid">
     <div class="prose">
       <h2 id="idea">The idea in one paragraph</h2>
-      <p>You plant today and sell months later, so the price that matters is the price at <em>harvest</em>, not today's. NilamTech looks at how each crop's price moved month by month, finds the pattern in those moves, and carries it forward to the month you would actually sell. If the crop looks likely to sell clearly above its usual price, we text you.</p>
-      <div class="callout"><p>An experienced trader reasons the same way: prices have climbed for three months and last month came in higher than expected, so next month will probably be higher too. A forecasting model does that with every month of data on record and careful arithmetic instead of a hunch.</p></div>
+      <p>You sow today but sell months later. We study how each crop's price has changed and estimate what it may be when you harvest.</p>
+      <div class="callout"><p>A trader may notice that prices have been rising and expect that to continue for a while. We do the same kind of check using years of records.</p></div>
 
       <h2 id="arima">What is ARIMA?</h2>
-      <p>ARIMA is the name of the forecasting method we use. The long name hides three simple habits of thought. Pick a tab to see each one.</p>
+      <p>ARIMA is the method we use to estimate prices. It does three things. Choose a tab to read about each.</p>
 
       <div class="tabs" data-tabs>
         <div class="tabs__list" role="tablist" aria-label="The three ideas inside ARIMA">
@@ -33,7 +33,7 @@
         <div class="tabs__panel" role="tabpanel" id="panel-ar" aria-labelledby="tab-ar">
           <div>
             <h3>Recent months echo into the next one</h3>
-            <p>Prices carry momentum. If ragi was dear for the last two months, it is more likely to stay dear next month than to crash overnight. The model measures how strongly recent months echo forward and uses that to guess the next one.</p>
+            <p>A high price this month often means a fairly high price next month. The method measures how strong this link is.</p>
             <p class="muted"><strong>Technical name:</strong> AutoRegressive (AR).</p>
           </div>
           <svg viewBox="0 0 260 190" role="img" aria-label="A rising price line continuing upward as a dashed line">
@@ -47,7 +47,7 @@
         <div class="tabs__panel" role="tabpanel" id="panel-i" aria-labelledby="tab-i" hidden>
           <div>
             <h3>Look at the changes, not the price itself</h3>
-            <p>Prices tend to drift upward over the years as costs rise. That drift would fool a model trained on the raw price. So when the data shows drift, we study <em>how much the price changed each month</em> instead. Monthly change is steadier and easier to predict.</p>
+            <p>Prices often rise slowly over the years. So we may study how much the price changes each month, instead of the price itself.</p>
             <p class="muted"><strong>Technical name:</strong> Integrated (I), also called "differencing". We run a standard test to decide whether it is needed, and apply it at most twice.</p>
           </div>
           <svg viewBox="0 0 260 190" role="img" aria-label="A steadily rising line on top and a flat line of monthly changes below">
@@ -60,7 +60,7 @@
         <div class="tabs__panel" role="tabpanel" id="panel-ma" aria-labelledby="tab-ma" hidden>
           <div>
             <h3>Learn from recent misses</h3>
-            <p>Every forecast is off by a little. If the model guessed too low last month, it nudges next month's guess up, and the other way round. It keeps a short memory of its own recent mistakes and corrects for them, the way a farmer allows more water after underestimating last year's rain.</p>
+            <p>No estimate is exact. If the last one was too low or too high, the method adjusts the next one.</p>
             <p class="muted"><strong>Technical name:</strong> Moving Average (MA).</p>
           </div>
           <svg viewBox="0 70 260 120" role="img" aria-label="A dashed guess line and a wobbly actual line with small gaps between them">
@@ -84,7 +84,7 @@
       </ol>
 
       <h2 id="advice">From forecast to advice</h2>
-      <p>A price forecast alone does not tell you what to plant. It has to be lined up with your calendar and your land. For every crop, in every area that has a forecast, we do this:</p>
+      <p>A price estimate is useful only if it fits your sowing time and your land. This is how we check.</p>
       <ol>
         <li><strong>List the sowing months that make sense.</strong> We look at the next three months in which you could sow, starting about a month from now, and keep only the months in which the crop is normally sown (for example Kuruvai or Samba for paddy, or the summer season for maize).</li>
         <li><strong>Find the harvest month</strong> for each: we add the crop's usual growing time, rounded up to whole months.</li>
@@ -115,16 +115,16 @@
       <h2 id="limits">What we cannot predict</h2>
       <div class="callout callout--danger"><p><strong>A forecast is a careful guess, not a promise.</strong> NilamTech is not responsible for any loss that follows from relying on it. See the <a href="{% url 'market:terms' %}">terms and disclaimers</a>.</p></div>
       <ul>
-        <li><strong>Weather and disease.</strong> The model never sees rain, drought, floods, pests or disease. It only sees prices.</li>
-        <li><strong>Government decisions.</strong> Changes in support prices, export or import rules and stock limits can move prices overnight.</li>
-        <li><strong>Everyone planting the same thing.</strong> If many farmers act on the same advice, supply rises and the price can fall by harvest. The model cannot see that crowd.</li>
+        <li><strong>Weather and disease.</strong> Our estimate cannot see rain, drought, floods or pests coming.</li>
+        <li><strong>Government decisions.</strong> New rules or support prices can change market prices quickly.</li>
+        <li><strong>Many farmers growing the same crop.</strong> A large harvest can bring the price down.</li>
         <li><strong>Yearly seasons.</strong> Our current model does not specifically learn repeating yearly patterns, such as festival demand or the post-harvest glut. We plan to test a seasonal version.</li>
         <li><strong>Approximate growing times, sowing months and soils.</strong> The days a crop takes to grow, the months it is normally sown and the soils it prefers are typical figures for Tamil Nadu, not exact rules. Your variety, local rainfall and water can make them different. Treat them as a guide and check with your agriculture officer.</li>
         <li><strong>Thin local data.</strong> Many districts have only a few mandis, with months missing. Those districts get the Tamil Nadu-wide picks, which can differ from what is best in your own district.</li>
-        <li><strong>Mandi price is not your price.</strong> The price you actually get depends on your mandi, quality, transport, middlemen and timing.</li>
+        <li><strong>Your price may differ.</strong> It depends on your market, crop quality, transport and when you sell.</li>
         <li><strong>Imperfect data.</strong> Public records have gaps and mistakes, and some crops have too little history to forecast.</li>
       </ul>
-      <p>Use NilamTech as <em>one</em> input. Check your local mandi rate and talk to your agriculture officer before you decide.</p>
+      <p>Do not decide from our estimate alone. Check your local market price and speak to your agriculture officer.</p>
 
       <h2 id="words">Words we use</h2>
       <dl class="glossary">
