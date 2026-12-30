@@ -4,7 +4,7 @@
 <div class="page-banner"><div class="container">
   <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Register</p>
   <h1>Register for SMS alerts</h1>
-  <p>Three short steps. Register once, and we text you when a crop looks like a good one to plant.</p>
+  <p>Three short steps, about two minutes. Register once and we text you after each monthly forecast whenever a crop looks worth planting in your district.</p>
 </div></div>
 
 <section class="section"><div class="container wizard">
@@ -26,7 +26,7 @@
 
       {% if step.key == "farmer" %}
         <h2 id="step-farmer-h">About you</h2>
-        <p class="step__intro">We use your mobile number only to send you crop alerts.</p>
+        <p class="step__intro">Your mobile number is used only for crop alerts. No OTP or app is involved.</p>
         <div class="fields">
           {% for field in fields %}
             {% if field.name == "name" %}{% include "market/_field.html" with field=field wide=True %}{% else %}{% include "market/_field.html" with field=field %}{% endif %}
@@ -35,7 +35,7 @@
 
       {% elif step.key == "land" %}
         <h2 id="step-land-h">Your land</h2>
-        <p class="step__intro">Tell us where you farm and what you grow. Rough answers are fine.</p>
+        <p class="step__intro">Where you farm and what you grow. Rough answers are fine; they only help us rank the picks for you.</p>
         <div class="fields">
           {% for field in fields %}
             {% if field.name == "crops_of_interest" %}
@@ -56,7 +56,7 @@
 
       {% else %}
         <h2 id="step-terms-h">Terms and consent</h2>
-        <p class="step__intro">Please check your details, then read and accept the terms.</p>
+        <p class="step__intro">Check your details, read the short terms, then tick both boxes.</p>
         <div class="review"><h3>Your details</h3><dl data-review></dl></div>
         <div class="callout callout--danger"><p><strong>Please note:</strong> our forecasts are estimates. NilamTech is not responsible for any loss of revenue or other loss from using them.</p></div>
         <div class="terms-scroll" tabindex="0" role="region" aria-label="Terms and disclaimers">
