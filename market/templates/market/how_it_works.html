@@ -1,11 +1,11 @@
 {% extends "market/base.html" %}
-{% block title %}How NilamTech works, in plain words - NilamTech{% endblock %}
-{% block description %}How NilamTech turns past mandi prices into a planting suggestion, using a method called ARIMA, explained without jargon.{% endblock %}
+{% block title %}How it works - NilamTech{% endblock %}
+{% block description %}How past Tamil Nadu mandi prices become a planting hint: ARIMA explained without jargon, the checks we run, and what the forecast cannot see.{% endblock %}
 {% block content %}
 <div class="page-banner"><div class="container">
   <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / How it works</p>
-  <h1>How NilamTech works, in plain words</h1>
-  <p>No statistics needed. This page explains how we get from old mandi prices to a message on your phone, and where the method can go wrong.</p>
+  <h1>How NilamTech works</h1>
+  <p>No statistics background needed. Here is the whole path from old mandi prices to a message on your phone, and the places where it can go wrong.</p>
 </div></div>
 
 <section class="section"><div class="container">
@@ -17,11 +17,11 @@
   <div class="explain-grid">
     <div class="prose">
       <h2 id="idea">The idea in one paragraph</h2>
-      <p>A farmer who plants today sells months later. So the price that matters is the price at <em>harvest</em>, not today's. NilamTech looks at how the price of each crop moved month by month in the past, finds the pattern, and carries that pattern forward to guess the price at harvest time. If a crop is expected to sell clearly above its usual price, we text you.</p>
-      <div class="callout"><p>Think of how an experienced trader thinks: "Prices have been climbing for three months, and last month came in higher than I expected, so next month will probably be higher still." A forecasting model does the same thing, but with every month of data we have and with careful arithmetic instead of gut feeling.</p></div>
+      <p>You plant today and sell months later, so the price that matters is the price at <em>harvest</em>, not today's. NilamTech looks at how each crop's price moved month by month, finds the pattern in those moves, and carries it forward to the month you would actually sell. If the crop looks likely to sell clearly above its usual price, we text you.</p>
+      <div class="callout"><p>An experienced trader reasons the same way: prices have climbed for three months and last month came in higher than expected, so next month will probably be higher too. A forecasting model does that with every month of data on record and careful arithmetic instead of a hunch.</p></div>
 
       <h2 id="arima">What is ARIMA?</h2>
-      <p>ARIMA is the name of the forecasting method we use. It is a long name for three simple habits of thought. Pick a tab to see each one.</p>
+      <p>ARIMA is the name of the forecasting method we use. The long name hides three simple habits of thought. Pick a tab to see each one.</p>
 
       <div class="tabs" data-tabs>
         <div class="tabs__list" role="tablist" aria-label="The three ideas inside ARIMA">
@@ -33,7 +33,7 @@
         <div class="tabs__panel" role="tabpanel" id="panel-ar" aria-labelledby="tab-ar">
           <div>
             <h3>Recent months echo into the next one</h3>
-            <p>Prices have momentum. If ragi was dear in the last two months, it is more likely to be dear next month than to suddenly crash. The model measures how strongly the last few months "echo" forward, and uses that to guess the next month.</p>
+            <p>Prices carry momentum. If ragi was dear for the last two months, it is more likely to stay dear next month than to crash overnight. The model measures how strongly recent months echo forward and uses that to guess the next one.</p>
             <p class="muted"><strong>Technical name:</strong> AutoRegressive (AR).</p>
           </div>
           <svg viewBox="0 0 260 190" role="img" aria-label="A rising price line continuing upward as a dashed line">
@@ -47,7 +47,7 @@
         <div class="tabs__panel" role="tabpanel" id="panel-i" aria-labelledby="tab-i" hidden>
           <div>
             <h3>Look at the changes, not the price itself</h3>
-            <p>Over the years, prices tend to drift upward because of rising costs. If we studied the raw price, that drift would fool the model. So when the data shows such a drift, we study <em>how much the price changed each month</em> instead. That change is steadier and easier to predict.</p>
+            <p>Prices tend to drift upward over the years as costs rise. That drift would fool a model trained on the raw price. So when the data shows drift, we study <em>how much the price changed each month</em> instead. Monthly change is steadier and easier to predict.</p>
             <p class="muted"><strong>Technical name:</strong> Integrated (I), also called "differencing". We run a standard test to decide whether it is needed, and apply it at most twice.</p>
           </div>
           <svg viewBox="0 0 260 190" role="img" aria-label="A steadily rising line on top and a flat line of monthly changes below">
@@ -60,7 +60,7 @@
         <div class="tabs__panel" role="tabpanel" id="panel-ma" aria-labelledby="tab-ma" hidden>
           <div>
             <h3>Learn from recent misses</h3>
-            <p>Every forecast is a little off. If the model guessed too low last month, it nudges next month's guess up a bit, and the other way round. It keeps a short memory of its own recent mistakes and corrects for them, like a farmer who says "I underestimated the rain last year, so this year I will allow more".</p>
+            <p>Every forecast is off by a little. If the model guessed too low last month, it nudges next month's guess up, and the other way round. It keeps a short memory of its own recent mistakes and corrects for them, the way a farmer allows more water after underestimating last year's rain.</p>
             <p class="muted"><strong>Technical name:</strong> Moving Average (MA).</p>
           </div>
           <svg viewBox="0 70 260 120" role="img" aria-label="A dashed guess line and a wobbly actual line with small gaps between them">
@@ -72,7 +72,7 @@
         </div>
       </div>
 
-      <p>Put together: <strong>Auto-Regressive + Integrated + Moving Average = ARIMA.</strong> The model decides how much weight each of the three habits deserves, separately for every crop, because ragi and paddy do not behave alike.</p>
+      <p>Put together: <strong>Auto-Regressive + Integrated + Moving Average = ARIMA.</strong> The model decides how much weight each habit deserves, separately for every crop, because ragi and paddy do not behave alike.</p>
 
       <h2 id="settings">How the model is chosen for each crop</h2>
       <ol>
