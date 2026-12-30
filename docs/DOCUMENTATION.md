@@ -495,7 +495,7 @@ The arrival (tonnage) forecast is stored but not yet used in the recommendation.
 | `/staff/farmers/` | `staff.farmers` | `staff.html` (`farmers`) — Owners only: stop SMS or delete all data for a verified farmer request |
 | `/admin/` | Django admin | - (Owners only, behind the staff sign-in; `/admin/login/` redirects to `/staff/login/`) |
 
-Shared templates: `base.html` (strip, header, nav, footer; all pages extend it),
+Shared templates: `base.html` (header, nav, footer; all pages extend it),
 `_field.html` (one form field), `_terms_body.html` (the terms text, shared by `/terms/` and step 3
 of registration), `_forecast_chart.html` (the illustrative chart, with made-up numbers, used on
 the home and how-it-works pages).
@@ -503,8 +503,8 @@ the home and how-it-works pages).
 **What the home page reads from the database** (`HomeView.get_context_data` and `picks.picks_for`): the newest
 `ForecastRun`; the recommendations for the chosen **district** and **soil** (query string `?district=Vellore&soil=red`,
 which works without JavaScript; the selects submit automatically when JavaScript is on); each pick's backtest MAPE
-and soil fit; and all crops flagged `is_forecastable`, with their sowing months and best soils. Everything else on the page (hero slides, pillar cards, quote, steps) is static
-text in `home.html`.
+and soil fit; and all crops flagged `is_forecastable`, with their sowing months and best soils. Everything else on the page (hero copy, the principle line, the steps) is static
+text in `home.html`; the hero panel and the market updates list reuse the same `run` and `picks`.
 
 **Rule-based assistant** (`market/chatbot.py`, `AssistantView`, `assistant.html`, the chat widget in
 `base.html`, and the assistant block in `app.js`): there is no AI service and no conversation storage. `answer()`
@@ -525,9 +525,9 @@ outside the 50-day message retention rules (there is nothing to retain or delete
 (3) create the template with `{% extends "market/base.html" %}` and fill `{% block content %}`,
 (4) add a link in `base.html`.
 
-**Editing text:** it is all plain HTML in the templates. Hero slides are the four `<article
-class="hero__slide">` blocks in `home.html`. The ARIMA explanation lives in `how_it_works.html`.
-The footer contact placeholders are in `base.html` (search for `TODO`).
+**Editing text:** it is all plain HTML in the templates. The home hero is the `.hero` section in
+`home.html`; the ARIMA explanation lives in `how_it_works.html`. The footer has navigation and legal
+links only; no public phone number or email is listed yet. Team and mentor details live in `credits.html`.
 
 ---
 
@@ -617,19 +617,20 @@ All in `market/static/market/`: `style.css`, `app.js`, and `img/`. There is no b
 jQuery and no framework. Save the file and refresh the browser (hard refresh with Ctrl+Shift+R if
 you still see the old look).
 
-### 12.1 How the look maps to the ICAR-style layout
+### 12.1 How the look maps to the page layout
+
+The look is a field notebook: warm paper surfaces, ink-green rules, serif headings (Newsreader), flat
+bordered blocks and no gradients or drop shadows. Sections are separated by whitespace and rules rather
+than boxed card grids.
 
 | Section (top to bottom) | Template | Main CSS classes |
 |---|---|---|
-| Top scrolling strip | `base.html` | `.strip` |
 | Header: logo, display options (dark, high contrast, e-reader, text size) | `base.html` | `.top-header`, `.brand`, `.a11y`, `.tool-btn`, `.textsize` |
 | Navigation with dropdown | `base.html` | `.navsection`, `.menu`, `.sub`, `.nav-cta` |
-| Hero slider + controls | `home.html` | `.hero`, `.hero__slide`, `.hero__controls` |
-| Overlapping quick-link cards | `home.html` | `.pillars`, `.pillar` |
-| News Flash marquee | `home.html` | `.flashbar` |
-| Idea / quote card | `home.html` | `.idea__card` |
-| Picks table + Market updates ticker | `home.html` | `.picks`, `.vticker` |
-| Crops grid | `home.html` | `.crops`, `.cropcard` |
+| Static editorial hero + latest-forecast panel | `home.html` | `.hero`, `.hero__grid`, `.hero__panel`, `.hero__pick` |
+| Principle pull-quote | `home.html` | `.principle`, `.principle__inner` |
+| Picks table + static Market updates list | `home.html` | `.picks`, `.updates` |
+| Crops index (text only, no photos) | `home.html` | `.crop-index`, `.crop-entry` |
 | How-it-works teaser + chart | `home.html` | `.teaser`, `.steps`, `.chart` |
 | Footer | `base.html` | `.footer-section` |
 
@@ -639,11 +640,12 @@ At the top of `style.css`, the `:root { ... }` block holds the palette and fonts
 there and it changes everywhere:
 
 ```css
---navy: #0b2c6f;   --green: #1f7a3d;   --saffron: #f2a21d;   /* main brand colours (dark bar backgrounds) */
---ink: #1c2433;    --muted: #566177;   --line: #dbe2ef;   --light: #f2f5fa;   --white: #fff;
---heading: #0b2c6f;   --link: #1a4fb4;   --positive: #17753a;   --danger: #b3261e;
---shadow: 0 6px 22px rgba(11, 44, 111, .12);
+--navy: #1c3a2c;   --green: #2b5d40;   --saffron: #a8581f;   /* deep green + terracotta accent */
+--ink: #252820;    --muted: #5b6152;   --line: #d6ceb9;   --light: #f0eadb;   --white: #fbf8f0;
+--heading: #1b3527;   --link: #235b40;   --positive: #1f6a3c;   --danger: #a3281c;
+--shadow: none;                                               /* flat design: borders, not shadows */
 --nav-h: 52px;                                                /* height of the nav bar */
+--radius: 3px;                                                /* shared corner radius */
 ```
 
 The extra tokens (`--heading`, `--link`, `--white`, `--light`, `--line`, `--field-bg`, `--field-border`,
@@ -662,8 +664,8 @@ Fonts are set in **two places**.
 2. **`style.css`** names them in two variables:
 
 ```css
---font-head: "Poppins", "Noto Sans Tamil", system-ui, sans-serif;     /* headings, buttons, nav */
---font-body: "Open Sans", "Noto Sans Tamil", system-ui, sans-serif;   /* paragraphs */
+--font-head: "Newsreader", "Noto Sans Tamil", Georgia, serif;          /* headings */
+--font-body: "Inter", "Noto Sans Tamil", system-ui, sans-serif;       /* paragraphs, nav, buttons */
 ```
 
 **Steps to switch (example: Mukta for body, Merriweather for headings)**
@@ -679,6 +681,8 @@ Fonts are set in **two places**.
 --font-body: "Mukta", "Noto Sans Tamil", system-ui, sans-serif;
 ```
 
+(Replace "Newsreader"/"Inter" in the Google Fonts `<link>` and in `style.css` together.)
+
 4. Refresh. Keep the Tamil font in the list: a font that lacks Tamil glyphs falls through to the
    next one, so Tamil still displays.
 
@@ -689,9 +693,9 @@ rural networks, and no third party sees your visitors). Download the `.woff2` fi
 
 ```css
 @font-face {
-  font-family: "Poppins";
-  src: url("fonts/Poppins-SemiBold.woff2") format("woff2");
-  font-weight: 600;
+  font-family: "Inter";
+  src: url("fonts/Inter-Medium.woff2") format("woff2");
+  font-weight: 500;
   font-display: swap;
 }
 ```
@@ -707,17 +711,16 @@ One self-contained function, in clearly labelled blocks:
 |---|---|---|
 | display preferences | Dark mode, High contrast and E-reader buttons; saves `nt-theme`/`nt-contrast`/`nt-reader` in `localStorage`; keeps `aria-pressed` in sync; follows OS dark/higher-contrast changes until the visitor picks a side | - |
 | text size | A- / A / A+ buttons; remembers the choice | step size and limits (`+ 8`, `87`, `130`) |
-| sticky nav + mobile menu | shadow on scroll; Menu button on phones | - |
-| hero slider | fade between slides, dots, Prev/Next/Pause, pauses on hover and focus, no autoplay if the visitor prefers reduced motion | `DELAY = 6500` (milliseconds per slide) |
-| news flash | duplicates the items for a seamless loop; pause button | speed: `animation: flash-scroll 45s` in CSS |
-| vertical ticker | duplicates the list; pauses on hover/focus; Pause button | speed is `Math.max(18, n * 7)` seconds |
+| sticky nav + mobile menu | darker bottom rule on scroll; Menu button on phones | - |
 | scroll-in | adds the class `is-in` when an element scrolls into view | threshold `.3` (30% visible) |
 | tabs | the AR / I / MA explainer; arrow keys work | - |
 | assistant widget | opens/closes the chat panel (Escape closes), sends questions to `/assistant/` with `fetch`, renders the reply, links and follow-up chips; never stores the conversation | - |
 | registration stepper | section 10 | - |
 
-The saved display preference is applied by a tiny inline script in `base.html` **before** the page paints, so
-there is no light/dark flash on load. The hero slider pauses its timer while E-reader mode is on.
+The saved display and text-size preferences are applied by a tiny inline script in `base.html` **before**
+the page paints, so there is no light/dark flash or text-size jump on load. There are no auto-playing
+marquees, tickers or carousels anymore; the only motion is hover/focus feedback, the tabs, the chart draw
+and the stepper.
 
 ### 12.5 Animations
 
@@ -725,25 +728,21 @@ there is no light/dark flash on load. The hero slider pauses its timer while E-r
 
 | Effect | Where | How it is done |
 |---|---|---|
-| Scrolling top strip | `.strip__inner` | CSS `@keyframes strip-scroll` |
 | Dropdown fade/slide; underline growing under nav items | `.sub`, `.menu > li > a::after` | CSS transitions |
-| Hero crossfade + slow zoom + text rising in | `.hero__slide`, `@keyframes kenburns`, `@keyframes rise` | CSS, with `is-active` toggled by JS |
-| Pillar cards lift, icon spins | `.pillar:hover` | CSS transition |
-| Pulsing "News Flash" dot | `@keyframes pulse` | CSS |
-| Marquee and vertical ticker | `.flashbar__track`, `.vticker ul` | CSS keyframes; JS duplicates content |
 | Bars fill, chart line draws itself | `.bar i`, `.chart .hist` | CSS triggered by the `is-in` class |
+| ARIMA tab panels fade in, diagram lines draw | `.tabs__panel`, `.tabs__panel [data-anim]` | CSS keyframes; JS replays on tab change |
 | Stepper slide-in, progress line fills, tick draws | `.step`, `.progress`, `.done__tick` | CSS |
 | Section headings fade up | `.reveal` | CSS + the scroll-in block |
 | Every animation stops for visitors who set "reduce motion" in their OS | end of `style.css` | `@media (prefers-reduced-motion: reduce)` |
 
 **Add more - the three easy recipes**
 
-1. **Hover effect (CSS only).** Add the ready-made class `lift` to any card:
-   `<div class="card lift">`. Or write your own:
+1. **Hover effect (CSS only).** Add the ready-made class `lift` to any bordered block:
+   `<div class="card lift">` gives it an accent border on hover. Or write your own:
 
    ```css
-   .mything { transition: transform .25s, box-shadow .25s; }
-   .mything:hover { transform: translateY(-6px); box-shadow: 0 14px 30px rgba(11,44,111,.18); }
+   .mything { transition: border-color .2s, background .2s; }
+   .mything:hover { border-color: var(--saffron); background: var(--light); }
    ```
 
 2. **Fade/slide in when scrolled into view.** Add the class `reveal` to any element. Variants:
@@ -756,9 +755,8 @@ there is no light/dark flash on load. The hero slider pauses its timer while E-r
    <div class="card reveal reveal--zoom" style="--d:.2s">...</div>
    ```
 
-   Do not put `reveal` on elements that already have their own `transition` or hover transform
-   (for example `.pillar` or `.cropcard`); it would override their hover timing. Wrap them in a
-   `<div class="reveal">` instead.
+   Do not put `reveal` on elements that already have their own `transition` or hover effect;
+   it would override their transition timing. Wrap them in a `<div class="reveal">` instead.
 
 3. **A new keyframe animation.**
 
@@ -787,43 +785,38 @@ $$(".count").forEach(function (el) {
 between .2s and .8s; never autoplay anything that matters without a pause control; test with
 "reduce motion" switched on.
 
-**Slow phones / data:** the hero uses four SVGs. When you replace them with photos, compress them
-(for example WebP, about 150 KB each, 1600 px wide).
+**Slow phones / data:** the site currently ships no raster images or hero SVGs, so the only network
+requests are the CSS, JS and Google Fonts. If you add photos later, compress them (for example WebP,
+about 150-250 KB, 1200-1600 px wide).
 
 ### 12.6 Images
 
-All current images are labelled placeholders:
-
-| File | Used for | Suggested size |
-|---|---|---|
-| `img/hero-1.svg` ... `hero-4.svg` | the four hero slides | 1600 x 560 px, subject on the right (the left is covered by a dark gradient and text) |
-| `img/card-placeholder.svg` | every crop card (tinted per card with CSS `hue-rotate`) | 400 x 260 px |
-
-To replace: drop real files in `img/` and change the `src` in `home.html`
-(`{% static 'market/img/hero-1.jpg' %}`). For per-crop photos, add an `image` field to `Crop` or a
-lookup by crop name in the template. Always give meaningful `alt` text for photos that carry
-information; leave `alt=""` for decoration.
+The pages are text-and-rule only right now (the logo is an inline SVG in `base.html` and the forecast
+chart is inline SVG). The old hero and crop placeholder SVGs were removed. To add real photos later,
+put them in `market/static/market/img/` and reference them with `{% static %}`. For per-crop photos,
+add an `image` field to `Crop` or a lookup by crop name in the template. Always give meaningful `alt`
+text for photos that carry information; leave `alt=""` for decoration.
 
 ### 12.7 Responsive behaviour
 
-Breakpoints at the bottom of `style.css`: 1020 px (cards go to 3 columns, two-column layouts stack),
-820 px (nav becomes a Menu button, dropdowns become an indented list), 640 px (2 columns of cards,
-single-column forms, taller hero). Test with the browser's device toolbar (F12, then the phone
+Breakpoints at the bottom of `style.css`: 1020 px (hero, picks sidebar, teaser and explainer stack),
+820 px (nav becomes a Menu button, dropdowns become an indented list), 640 px (single-column forms
+and crop index, stacked footer). Test with the browser's device toolbar (F12, then the phone
 icon).
 
 ### 12.8 Accessibility already included
 
 - Skip link to `#main-content`; landmark elements (`header`, `nav`, `main`, `footer`, labelled `section`s).
-- Keyboard-operable menu, slider, tabs, stepper, chat widget and display buttons; visible focus rings
+- Keyboard-operable menu, tabs, stepper, chat widget and display buttons; visible focus rings
   (`:focus-visible`); `aria-pressed` on the display toggles; `aria-expanded`/`aria-controls` on the menu and
-  chat launcher; `aria-live` on the chat log and when the slider is paused.
+  chat launcher; `aria-live` on the chat log.
 - Labelled form controls and error summaries; `lang="ta"` on Tamil text (brand tagline and Tamil crop names) so
   screen readers switch voice.
 - Display options in the header: **text size** A-/A/A+, **dark mode**, **high contrast** (black/white palette,
   underlined links, stronger borders and focus rings) and **e-reader** (serif, sepia paper, wider line height,
-  narrower column, static lists instead of marquees, no floating chat, no animation). Preferences persist per
-  device. With nothing saved, `prefers-color-scheme: dark` and `prefers-contrast: more` are honoured.
-- `@media (prefers-reduced-motion: reduce)` stops every animation and marquee; E-reader mode does the same.
+  narrower column, no floating chat, no animation). Preferences persist per device. With nothing saved,
+  `prefers-color-scheme: dark` and `prefers-contrast: more` are honoured.
+- `@media (prefers-reduced-motion: reduce)` stops every animation; E-reader mode does the same.
 - Colour contrast: body text, muted text, links, buttons and status pills use the token pairs above; high-contrast
   mode goes to pure black on white. Keep these when you change things, and check both themes after CSS edits.
 
@@ -933,15 +926,17 @@ Render deployment section (17).
 
 Be upfront about these in the demo.
 
-1. **No self-service unsubscribe yet.** The terms and footer tell farmers to contact you; an Owner can stop SMS
-   or delete a verified farmer at `/staff/farmers/`. Build a one-click opt-out link or SMS "STOP" handling
+1. **No self-service unsubscribe yet.** The terms and assistant tell farmers to contact the team; an Owner can
+   stop SMS or delete a verified farmer at `/staff/farmers/`. Build a one-click opt-out link or SMS "STOP" handling
    (Twilio supports STOP keywords on its own numbers).
 2. **No phone verification (OTP).** Anyone can register any number, which could text strangers.
    Add an OTP step before going public.
 3. **Terms are a draft** and need legal review. The statements "we do not sell your mobile number"
    and the data-use paragraph must match what you really do.
-4. **Placeholders to replace:** hero and crop images, footer contact email/phone, the `/credits/`
-   names (team, college, guide), the made-up numbers in the illustrative chart (labelled as such).
+4. **Details to replace when available:** there is no public phone number or email listed yet; add real
+   contact details before launch, and update the made-up numbers in the illustrative chart if you want a
+   real crop shown (it is labelled as an illustration). Crop cards use text only; add real photos later
+   if wanted.
 5. **Plain ARIMA, no seasonality;** only Tamil Nadu cereals and millets; growth days are
    approximations; arrivals forecasts are stored but unused.
 6. **Many crops and districts are not forecast.** With the 10 Dec 2026 data only Bajra, Maize, Paddy (Common) and
