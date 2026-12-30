@@ -69,7 +69,8 @@ class StylesheetAndScriptTests(TestCase):
     def test_reader_mode_disables_motion_and_hides_floating_widget(self):
         css = self._asset("market/style.css")
         self.assertIn('html[data-reader="on"] .chat-widget { display: none; }', css)
-        self.assertIn('html[data-reader="on"] .vticker ul { animation: none !important; }', css)
+        self.assertIn('html[data-reader="on"] *::before', css)
+        self.assertIn("animation: none !important", css)
 
     def test_script_wires_all_display_controls(self):
         js = self._asset("market/app.js")

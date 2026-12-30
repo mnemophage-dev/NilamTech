@@ -72,69 +72,6 @@
     });
   }
 
-  /* ---- hero slider ---- */
-  var hero = $(".hero");
-  if (hero) {
-    var slides = $$(".hero__slide", hero), dotsBox = $(".hero__dots", hero),
-        pauseBtn = $("[data-hero-pause]", hero), live = $(".hero__track", hero);
-    var idx = 0, timer = null, playing = !reduce, DELAY = 6500;
-    var dots = slides.map(function (_, i) {
-      var d = document.createElement("button");
-      d.type = "button"; d.setAttribute("aria-label", "Go to slide " + (i + 1));
-      d.addEventListener("click", function () { go(i); start(); });
-      dotsBox.appendChild(d); return d;
-    });
-    function go(i) {
-      idx = (i + slides.length) % slides.length;
-      slides.forEach(function (s, n) {
-        s.classList.toggle("is-active", n === idx);
-        s.setAttribute("aria-hidden", n === idx ? "false" : "true");
-      });
-      dots.forEach(function (d, n) { d.setAttribute("aria-current", n === idx ? "true" : "false"); });
-    }
-    function stop() { clearInterval(timer); timer = null; }
-    function start() { stop(); if (playing) timer = setInterval(function () { if (document.documentElement.getAttribute("data-reader") === "on") return; go(idx + 1); }, DELAY); }
-    function setPlaying(p) {
-      playing = p; pauseBtn.textContent = p ? "Pause" : "Play";
-      pauseBtn.setAttribute("aria-label", p ? "Pause slideshow" : "Play slideshow");
-      live.setAttribute("aria-live", p ? "off" : "polite"); start();
-    }
-    $("[data-hero-prev]", hero).addEventListener("click", function () { go(idx - 1); start(); });
-    $("[data-hero-next]", hero).addEventListener("click", function () { go(idx + 1); start(); });
-    pauseBtn.addEventListener("click", function () { setPlaying(!playing); });
-    hero.addEventListener("mouseenter", stop);
-    hero.addEventListener("mouseleave", start);
-    hero.addEventListener("focusin", stop);
-    hero.addEventListener("focusout", start);
-    go(0); setPlaying(playing);
-  }
-
-  /* ---- news flash marquee ---- */
-  $$(".flashbar").forEach(function (bar) {
-    var track = $(".flashbar__track", bar), btn = $(".flashbar__pause", bar);
-    track.innerHTML += track.innerHTML;            // second copy -> seamless loop
-    $$("span", track).slice(track.children.length / 2).forEach(function (s) { s.setAttribute("aria-hidden", "true"); });
-    var paused = false;
-    btn.addEventListener("click", function () {
-      paused = !paused; track.classList.toggle("is-paused", paused);
-      btn.textContent = paused ? "\u25B6" : "\u275A\u275A";
-      btn.setAttribute("aria-label", paused ? "Resume announcements" : "Pause announcements");
-    });
-  });
-
-  /* ---- vertical ticker ---- */
-  $$(".vticker").forEach(function (box) {
-    var ul = $("ul", box), n = ul.children.length;
-    if (n < 4 || reduce) return;
-    ul.innerHTML += ul.innerHTML;
-    $$("li", ul).slice(n).forEach(function (li) { li.setAttribute("aria-hidden", "true"); });
-    ul.style.setProperty("--dur", Math.max(18, n * 7) + "s");
-    var b = box.parentNode.querySelector("[data-ticker-pause]");
-    if (b) b.addEventListener("click", function () {
-      var p = box.classList.toggle("is-paused"); b.textContent = p ? "Resume" : "Pause";
-    });
-  });
-
   /* ---- scroll-in: fills bars, draws charts ---- */
   $$(".draw .hist").forEach(function (p) { p.style.setProperty("--len", Math.ceil(p.getTotalLength()) + 2); });
   var watch = $$("[data-inview], .reveal");
