@@ -9,17 +9,16 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
 
-  /* ---- display preferences: dark mode, high contrast, e-reader ----
+  /* ---- display preferences: dark mode, high contrast ----
      The inline script in base.html applies the saved choice before first paint; this block wires the buttons
      and keeps them in sync (aria-pressed) with the effective state. Choices are saved per device only. */
   var root = document.documentElement;
   var mqDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
   var mqContrast = window.matchMedia ? window.matchMedia("(prefers-contrast: more)") : null;
-  var themeBtn = $("[data-theme-toggle]"), contrastBtn = $("[data-contrast-toggle]"), readerBtn = $("[data-reader-toggle]");
+  var themeBtn = $("[data-theme-toggle]"), contrastBtn = $("[data-contrast-toggle]");
   function syncPrefButtons() {
     if (themeBtn) themeBtn.setAttribute("aria-pressed", root.getAttribute("data-theme") === "dark" ? "true" : "false");
     if (contrastBtn) contrastBtn.setAttribute("aria-pressed", root.getAttribute("data-contrast") === "high" ? "true" : "false");
-    if (readerBtn) readerBtn.setAttribute("aria-pressed", root.getAttribute("data-reader") === "on" ? "true" : "false");
   }
   function setTheme(t) { root.setAttribute("data-theme", t); store.set("nt-theme", t); syncPrefButtons(); }
   function setContrast(state) {
@@ -27,14 +26,8 @@
     store.set("nt-contrast", state === "high" ? "1" : "0");
     syncPrefButtons();
   }
-  function setReader(on) {
-    if (on) root.setAttribute("data-reader", "on"); else root.removeAttribute("data-reader");
-    store.set("nt-reader", on ? "1" : "0");
-    syncPrefButtons();
-  }
   if (themeBtn) themeBtn.addEventListener("click", function () { setTheme(root.getAttribute("data-theme") === "dark" ? "light" : "dark"); });
   if (contrastBtn) contrastBtn.addEventListener("click", function () { setContrast(root.getAttribute("data-contrast") === "high" ? "normal" : "high"); });
-  if (readerBtn) readerBtn.addEventListener("click", function () { setReader(root.getAttribute("data-reader") !== "on"); });
   if (mqDark && mqDark.addEventListener) mqDark.addEventListener("change", function () {
     var saved = store.get("nt-theme");
     if (!saved || saved === "auto") { root.setAttribute("data-theme", mqDark.matches ? "dark" : "light"); syncPrefButtons(); }

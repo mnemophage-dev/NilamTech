@@ -8,7 +8,7 @@
 "These crops can be sown in the coming months. Choose your district and soil to see which may sell well.":"வரும் மாதங்களில் விதைக்கப்படும் பயிர்கள், அறுவடைக்கால எதிர்பார்ப்பு விலையின்படி வரிசைப்படுத்தப்பட்டுள்ளன. உங்கள் மாவட்டம், மண் வகையைத் தேர்வு செய்க.",
 "Sign up in three short steps. We will message you when a crop looks worth planting in your district.":"மூன்று எளிய படிகள், சுமார் இரண்டு நிமிடங்கள். ஒருமுறை பதிவு செய்தால், உங்கள் மாவட்டத்துக்கு ஏற்ற பயிர் இருக்கும்போது மாதாந்திர முன்கணிப்புக்குப் பின் SMS அனுப்புவோம்.",
 "We use your number only for crop messages. You do not need an OTP or app.":"உங்கள் கைபேசி எண் பயிர்த் தகவலுக்கு மட்டுமே. OTP, செயலி தேவையில்லை.",
-"Skip to main content":"முதன்மை உள்ளடக்கத்திற்குச் செல்க","Dark mode":"இருள் நிலை","High contrast":"அதிக மாறுபாடு","E-reader":"வாசிப்பு நிலை","Menu":"பட்டியல்",
+"Skip to main content":"முதன்மை உள்ளடக்கத்திற்குச் செல்க","Dark mode":"இருள் நிலை","High contrast":"அதிக மாறுபாடு","Menu":"பட்டியல்",
 "Home":"முகப்பு","Forecasts":"விலை முன்கணிப்பு","Crops":"பயிர்கள்","How it works":"செயல்படும் விதம்","Assistant":"உதவியாளர்","Terms":"விதிமுறைகள்","Get SMS alerts":"SMS தகவல் பெறுக",
 "Independent student project. Not a government website.":"இது மாணவர் திட்டம். அரசு இணையதளம் அல்ல.",
 "Harvest-time price forecasts for Tamil Nadu":"தமிழ்நாட்டுக்கான அறுவடைக்கால விலை முன்கணிப்பு",

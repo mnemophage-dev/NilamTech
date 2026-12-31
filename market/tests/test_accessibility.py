@@ -13,12 +13,11 @@ class DisplayOptionsTests(TestCase):
             self.assertContains(r, 'aria-label="Display options"', msg_prefix=url)
             self.assertContains(r, "data-theme-toggle", msg_prefix=url)
             self.assertContains(r, "data-contrast-toggle", msg_prefix=url)
-            self.assertContains(r, "data-reader-toggle", msg_prefix=url)
             self.assertContains(r, 'data-textsize="up"', msg_prefix=url)   # text-size controls still there
 
     def test_controls_are_buttons_with_a_pressed_state(self):
         html = self.client.get("/").content.decode()
-        for attr in ("data-theme-toggle", "data-contrast-toggle", "data-reader-toggle"):
+        for attr in ("data-theme-toggle", "data-contrast-toggle"):
             i = html.index(attr)
             start = html.rfind("<button", 0, i)
             tag = html[start:html.index(">", i) + 1]
@@ -28,7 +27,7 @@ class DisplayOptionsTests(TestCase):
     def test_prepaint_script_reads_saved_preferences_and_system_settings(self):
         r = self.client.get("/")
         self.assertContains(r, "localStorage.getItem")
-        for token in ("nt-theme", "nt-contrast", "nt-reader", "prefers-color-scheme: dark", "prefers-contrast: more"):
+        for token in ("nt-theme", "nt-contrast", "prefers-color-scheme: dark", "prefers-contrast: more"):
             self.assertContains(r, token)
 
     def test_document_landmarks_skip_link_and_language(self):
@@ -60,20 +59,13 @@ class StylesheetAndScriptTests(TestCase):
         with open(path, encoding="utf-8") as fh:
             return fh.read()
 
-    def test_dark_high_contrast_and_reader_themes_are_defined(self):
+    def test_dark_and_high_contrast_themes_are_defined(self):
         css = self._asset("market/style.css")
-        for marker in ('html[data-theme="dark"]', 'html[data-contrast="high"]', 'html[data-reader="on"]'):
+        for marker in ('html[data-theme="dark"]', 'html[data-contrast="high"]'):
             self.assertIn(marker, css)
         self.assertIn("prefers-reduced-motion: reduce", css)
 
-    def test_reader_mode_disables_motion_and_hides_floating_widget(self):
-        css = self._asset("market/style.css")
-        self.assertIn('html[data-reader="on"] .chat-widget { display: none; }', css)
-        self.assertIn('html[data-reader="on"] *::before', css)
-        self.assertIn("animation: none !important", css)
-
     def test_script_wires_all_display_controls(self):
         js = self._asset("market/app.js")
-        for token in ("data-theme-toggle", "data-contrast-toggle", "data-reader-toggle",
-                      "nt-theme", "nt-contrast", "nt-reader"):
+        for token in ("data-theme-toggle", "data-contrast-toggle", "nt-theme", "nt-contrast"):
             self.assertIn(token, js)

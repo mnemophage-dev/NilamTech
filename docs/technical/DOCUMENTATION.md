@@ -627,7 +627,7 @@ than boxed card grids.
 
 | Section (top to bottom) | Template | Main CSS classes |
 |---|---|---|
-| Header: logo, display options (dark, high contrast, e-reader, text size) | `base.html` | `.top-header`, `.brand`, `.a11y`, `.tool-btn`, `.textsize` |
+| Header: logo, display options (dark, high contrast, text size) | `base.html` | `.top-header`, `.brand`, `.a11y`, `.tool-btn`, `.textsize` |
 | Navigation with dropdown | `base.html` | `.navsection`, `.menu`, `.sub`, `.nav-cta` |
 | Static editorial hero + latest-forecast panel | `home.html` | `.hero`, `.hero__grid`, `.hero__panel`, `.hero__pick` |
 | Principle pull-quote | `home.html` | `.principle`, `.principle__inner` |
@@ -652,11 +652,11 @@ there and it changes everywhere:
 
 The extra tokens (`--heading`, `--link`, `--white`, `--light`, `--line`, `--field-bg`, `--field-border`,
 `--callout-*`, `--badge-*`, `--pill-*`, `--checked-bg`, etc.) exist so the display options at the end of `style.css`
-can re-theme the whole site: `html[data-theme="dark"]`, `html[data-reader="on"]` and
+can re-theme the whole site: `html[data-theme="dark"]` and
 `html[data-contrast="high"]` each redefine the tokens (plus a few structural rules). `--navy`/`--navy-dark` are
 for dark bar backgrounds and stay dark in every theme; text colours use `--heading`/`--ink`. When adding a rule,
 use the tokens rather than a literal `#fff` or `#0b2c6f`, or dark mode will miss it. Priority when modes are
-combined: high contrast wins over e-reader, which wins over dark.
+combined: high contrast wins over dark.
 
 ### 12.3 Changing the fonts
 
@@ -711,7 +711,7 @@ One self-contained function, in clearly labelled blocks:
 
 | Block | What it does | Things you can tweak |
 |---|---|---|
-| display preferences | Dark mode, High contrast and E-reader buttons; saves `nt-theme`/`nt-contrast`/`nt-reader` in `localStorage`; keeps `aria-pressed` in sync; follows OS dark/higher-contrast changes until the visitor picks a side | - |
+| display preferences | Dark mode and High contrast buttons; saves `nt-theme`/`nt-contrast` in `localStorage`; keeps `aria-pressed` in sync; follows OS dark/higher-contrast changes until the visitor picks a side | - |
 | text size | A- / A / A+ buttons; remembers the choice | step size and limits (`+ 8`, `87`, `130`) |
 | sticky nav + mobile menu | darker bottom rule on scroll; Menu button on phones | - |
 | scroll-in | adds the class `is-in` when an element scrolls into view | threshold `.3` (30% visible) |
@@ -814,11 +814,10 @@ icon).
   chat launcher; `aria-live` on the chat log.
 - Labelled form controls and error summaries; `lang="ta"` on Tamil text (brand tagline and Tamil crop names) so
   screen readers switch voice.
-- Display options in the header: **text size** A-/A/A+, **dark mode**, **high contrast** (black/white palette,
-  underlined links, stronger borders and focus rings) and **e-reader** (serif, sepia paper, wider line height,
-  narrower column, no floating chat, no animation). Preferences persist per device. With nothing saved,
+- Display options in the header: **text size** A-/A/A+, **dark mode** and **high contrast** (black/white palette,
+  underlined links, stronger borders and focus rings). Preferences persist per device. With nothing saved,
   `prefers-color-scheme: dark` and `prefers-contrast: more` are honoured.
-- `@media (prefers-reduced-motion: reduce)` stops every animation; E-reader mode does the same.
+- `@media (prefers-reduced-motion: reduce)` stops every animation.
 - Colour contrast: body text, muted text, links, buttons and status pills use the token pairs above; high-contrast
   mode goes to pure black on white. Keep these when you change things, and check both themes after CSS edits.
 

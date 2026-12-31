@@ -14,7 +14,7 @@ Registration is free and has three short steps.
 - **Home:** choose your district and soil to see this season's suggestions.
 - **How it works:** learn how prices are estimated.
 - **Assistant:** ask simple questions in Tamil or English. It gives prepared answers.
-- **Top of the page:** switch language, change text size, or choose dark, high-contrast or reading view.
+- **Top of the page:** switch language, change text size, or choose dark mode or high contrast.
 
 Some pages are still being translated into Tamil.
 
