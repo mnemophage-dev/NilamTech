@@ -131,7 +131,7 @@ class DataRequestForm(forms.Form):
 
     phone = forms.CharField(
         label="Registered mobile number",
-        help_text="Use the mobile number you registered with.",
+        help_text="We text a 6-digit code to this number to confirm it is yours.",
         widget=forms.TextInput(attrs={
             "placeholder": "98765 43210", "inputmode": "tel", "autocomplete": "tel",
             "pattern": PHONE_PATTERN, "title": "A 10-digit Indian mobile number, e.g. 98765 43210"}),
@@ -155,3 +155,87 @@ class DataRequestForm(forms.Form):
         if not phone:
             raise forms.ValidationError("Enter a valid mobile number, e.g. 98765 43210")
         return phone
+
+
+class OTPForm(forms.Form):
+    code = forms.CharField(
+        label="6-digit code",
+        max_length=6,
+        widget=forms.TextInput(attrs={
+            "placeholder": "123456", "inputmode": "numeric", "autocomplete": "one-time-code",
+            "pattern": r"\d{6}", "maxlength": "6"}),
+        error_messages={"required": "Enter the 6-digit code we sent you."},
+    )
+
+    def clean_code(self):
+        code = "".join(c for c in self.cleaned_data["code"] if c.isdigit())
+        if len(code) != 6:
+            raise forms.ValidationError("Enter the 6-digit code we sent you.")
+        return code
+
+
+class PhoneStartForm(forms.Form):
+    """Ask for a registered mobile number before sending an edit OTP."""
+    phone = forms.CharField(
+        label="Registered mobile number",
+        help_text="We text a 6-digit code to this number to confirm it is yours.",
+        widget=forms.TextInput(attrs={
+            "placeholder": "98765 43210", "inputmode": "tel", "autocomplete": "tel",
+            "pattern": PHONE_PATTERN, "title": "A 10-digit Indian mobile number, e.g. 98765 43210"}),
+        error_messages={"required": "Enter your registered mobile number."},
+    )
+
+    def clean_phone(self):
+        phone = normalise_phone(self.cleaned_data["phone"])
+        if not phone:
+            raise forms.ValidationError("Enter a valid mobile number, e.g. 98765 43210")
+        return phone
+
+
+class FarmerEditForm(forms.ModelForm):
+    """Self-service update of a farmer's details after phone verification."""
+
+    district = forms.ChoiceField(
+        label="District", help_text="We use your district and soil to choose which crops to text you about.",
+        choices=[("", "Choose your district")] + [(d, d) for d in TN_DISTRICTS],
+    )
+    land_area = forms.DecimalField(
+        label="Land you farm", min_value=0.01, max_value=100000, decimal_places=2,
+        widget=forms.NumberInput(attrs={"step": "any", "inputmode": "decimal", "placeholder": "e.g. 2.5"}),
+        error_messages={"required": "Enter how much land you farm.",
+                        "min_value": "Land area must be more than zero."},
+    )
+    land_unit = forms.ChoiceField(label="Unit", choices=Farmer.LandUnit.choices)
+    soil_type = forms.ChoiceField(
+        label="Soil type", choices=[("", "Choose soil type")] + list(Farmer.Soil.choices),
+        error_messages={"required": "Choose a soil type, or pick \u201cNot sure\u201d."},
+    )
+    irrigation = forms.ChoiceField(
+        label="Main water source", choices=[("", "Choose water source")] + list(Farmer.Irrigation.choices),
+        error_messages={"required": "Choose your main water source."},
+    )
+    crops_of_interest = forms.ModelMultipleChoiceField(
+        queryset=Crop.objects.none(), required=False, widget=forms.CheckboxSelectMultiple,
+        label="Crops you grow, or want alerts for",
+        help_text="Leave all unticked to hear about every crop we cover.",
+    )
+
+    class Meta:
+        model = Farmer
+        fields = ["name", "language", "district", "village", "land_area", "land_unit",
+                  "soil_type", "irrigation", "crops_of_interest", "sms_consent"]
+        labels = {"name": "Your name", "language": "Language for SMS alerts",
+                  "village": "Village or town", "sms_consent": "I agree to receive crop-planning SMS alerts."}
+        widgets = {
+            "name": forms.TextInput(attrs={"autocomplete": "name"}),
+            "village": forms.TextInput(attrs={"placeholder": "Village, town or taluk"}),
+        }
+        error_messages = {"name": {"required": "Enter your name."}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["crops_of_interest"].queryset = Crop.objects.filter(is_forecastable=True)
+        self.fields["village"].required = False
+        self.fields["sms_consent"].required = False
+        if self.instance.pk:
+            self.fields["sms_consent"].initial = self.instance.sms_consent

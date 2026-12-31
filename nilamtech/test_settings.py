@@ -21,3 +21,12 @@ CSRF_COOKIE_SECURE = False
 SECURE_HSTS_SECONDS = 0
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Never call Twilio from tests: OTPs go to market.otp.OUTBOX instead.
+OTP_BACKEND = "locmem"
+TWILIO_ACCOUNT_SID = ""
+TWILIO_AUTH_TOKEN = ""
+TWILIO_MESSAGING_SERVICE_SID = ""
+TWILIO_FROM_NUMBER = ""
+TWILIO_STATUS_CALLBACK_URL = ""
+CRON_SECRET = ""

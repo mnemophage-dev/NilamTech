@@ -132,9 +132,26 @@ if not DEBUG:
     SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 3600
 
-# An external scheduler (Render Cron Job, GitHub Actions, etc.) calls /tasks/purge-expired-data/ with
+# An external scheduler (Render Cron Job, GitHub Actions, etc.) calls POST /tasks/* with
 # "Authorization: Bearer <CRON_SECRET>".
 CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
+# Optional webhook called with a small JSON body when a scheduled task fails.
+ALERT_WEBHOOK_URL = os.environ.get("ALERT_WEBHOOK_URL", "").strip()
+
+# OTP delivery for phone verification: "twilio" sends SMS, "console" logs the code (local dev).
+OTP_BACKEND = os.environ.get("OTP_BACKEND", "console" if DEBUG else "twilio").strip().lower()
+OTP_EXPIRY_SECONDS = 10 * 60
+OTP_MAX_ATTEMPTS = 5
+
+# Simple database-backed rate limits (requests per window). Tune with care.
+RATE_LIMITS = {
+    "account": (10, 10 * 60),        # public /account/ and OTP verification
+    "register": (20, 60 * 60),       # public registration and OTP verification
+    "edit": (10, 10 * 60),           # self-service profile edit
+    "assistant": (60, 60),           # assistant endpoint per IP
+    "staff_login": (20, 15 * 60),    # staff sign-in/forgot-password per IP
+    "sms_webhook": (600, 60),        # Twilio callbacks per IP
+}
 
 # SMS / message records are kept for this many days, then removed by `manage.py purge_expired_data`.
 SMS_RETENTION_DAYS = 50
@@ -147,3 +164,4 @@ TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")
 TWILIO_MESSAGING_SERVICE_SID = os.environ.get("TWILIO_MESSAGING_SERVICE_SID", "")
 TWILIO_FROM_NUMBER = os.environ.get("TWILIO_FROM_NUMBER", "")
+TWILIO_STATUS_CALLBACK_URL = os.environ.get("TWILIO_STATUS_CALLBACK_URL", "").strip()

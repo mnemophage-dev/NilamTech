@@ -8,6 +8,9 @@
 </div></div>
 
 <section class="section"><div class="container">
+  {% if rate_limited %}
+  <div class="callout callout--danger" role="alert"><p>Too many requests from this connection. Please wait a few minutes and try again.</p></div>
+  {% endif %}
   {% if done == "stop" %}
   <div class="callout callout--green" role="status"><p><strong>Done.</strong> If that number is registered, SMS alerts have been stopped. The account and land details are kept.</p></div>
   {% elif done == "delete" %}
@@ -54,10 +57,10 @@
   </form>
 
   <div class="callout">
-    <p><strong>What happens:</strong> stopping SMS is immediate. <em>Delete my account and all data</em> stops SMS immediately and schedules your farmer record, crop choices and all SMS logs for deletion <strong>{{ grace_days }} days later</strong>. During those {{ grace_days }} days you can cancel the deletion using the recovery link shown after you apply, or by choosing <em>Cancel a pending deletion</em> above with your registered number. After {{ grace_days }} days the deletion is carried out; a deletion record is kept with the date and action only &mdash; no name or phone number. SMS logs not already deleted are removed automatically after 50 days.</p>
-    <p><strong>No login or OTP:</strong> we cannot verify who owns a number without an OTP, so anyone who knows the registered number can use this form. We never show whether a number is registered. Never send passwords or OTPs to anyone.</p>
+    <p><strong>What happens:</strong> we first send a 6-digit code to the registered number and ask you to enter it here. Stopping SMS is immediate after that check. <em>Delete my account and all data</em> stops SMS immediately and schedules your farmer record, crop choices and all SMS logs for deletion <strong>{{ grace_days }} days later</strong>. During those {{ grace_days }} days you can cancel the deletion using the recovery link shown after you apply, or by choosing <em>Cancel a pending deletion</em> above with your registered number. After {{ grace_days }} days the deletion is carried out; a deletion record is kept with the date and action only &mdash; no name or phone number. SMS logs not already deleted are removed automatically after 50 days.</p>
+    <p><strong>Phone verification:</strong> we never show whether a number is registered. We only send a code if the number is relevant to your request. If the number is not registered you will still reach the code page, but nothing changes. Never share your code with anyone.</p>
   </div>
 
-  <p><a href="{% url 'market:terms' %}">Read the terms and disclaimers</a></p>
+  <p><a href="{% url 'market:edit_start' %}">Edit my details or crops</a> &middot; <a href="{% url 'market:terms' %}">Read the terms and disclaimers</a></p>
 </div></section>
 {% endblock %}

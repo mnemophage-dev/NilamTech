@@ -7,7 +7,8 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from market.models import AdminInvite, Crop, DeletionRecord, Farmer, ForecastRun, SMSLog
+from market import otp
+from market.models import AdminInvite, Crop, DeletionRecord, Farmer, ForecastRun, PhoneVerification, SMSLog
 from market.tests.utils import make_staff, signed_in_client
 
 
@@ -59,6 +60,7 @@ class FarmerRequestTests(TestCase):
 
 class SelfServiceDataRequestTests(TestCase):
     def setUp(self):
+        otp.OUTBOX.clear()
         self.farmer = Farmer.objects.create(name="Ravi Kumar", phone="+919876543210", sms_consent=True)
         self.crop = Crop.objects.create(name="Ragi(Finger Millet)", display_name="Ragi",
                                         avg_growth_days=110, is_forecastable=True)
@@ -66,9 +68,18 @@ class SelfServiceDataRequestTests(TestCase):
         self.run = ForecastRun.objects.create(data_through=date(2026, 1, 1), horizon_months=12)
         self.log = SMSLog.objects.create(farmer=self.farmer, run=self.run, body="Plant ragi.", status="sent")
 
+    def _start(self, phone, action):
+        return self.client.post("/account/", {"phone": phone, "action": action, "confirm": "on"})
+
+    def _verify(self, start_response, phone="+919876543210", follow=True):
+        pk = start_response.url.rstrip("/").split("/")[-1]
+        code = [m["code"] for m in reversed(otp.OUTBOX) if m["phone"] == phone][0]
+        return self.client.post(f"/account/verify/{pk}/", {"code": code}, follow=follow)
+
     def _request_deletion(self, phone="+91 98765 43210"):
-        return self.client.post("/account/",
-                                {"phone": phone, "action": "delete", "confirm": "on"}, follow=True)
+        normalised = "+91" + "".join(c for c in phone if c.isdigit())[-10:]
+        r = self._start(phone, "delete")
+        return self._verify(r, normalised)
 
     def test_page_is_public_and_explains_self_service(self):
         r = self.client.get("/account/")
@@ -81,9 +92,13 @@ class SelfServiceDataRequestTests(TestCase):
         self.assertContains(r, 'name="confirm"')
         self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
 
-    def test_stop_sms_keeps_the_account(self):
-        r = self.client.post("/account/",
-                             {"phone": "98765 43210", "action": "stop", "confirm": "on"}, follow=True)
+    def test_stop_requires_phone_otp_then_keeps_the_account(self):
+        start = self._start("98765 43210", "stop")
+        self.assertEqual(start.status_code, 302)
+        self.assertIn("/account/verify/", start.url)
+        self.farmer.refresh_from_db()
+        self.assertTrue(self.farmer.sms_consent)          # nothing changes before the code is entered
+        r = self._verify(start)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "SMS alerts have been stopped")
         self.farmer.refresh_from_db()
@@ -91,6 +106,25 @@ class SelfServiceDataRequestTests(TestCase):
         self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
         self.assertTrue(SMSLog.objects.filter(pk=self.log.pk).exists())
         self.assertFalse(DeletionRecord.objects.filter(kind="farmer").exists())
+
+    def test_wrong_or_reused_code_changes_nothing(self):
+        start = self._start("98765 43210", "stop")
+        pk = start.url.rstrip("/").split("/")[-1]
+        r = self.client.post(f"/account/verify/{pk}/", {"code": "000000"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "wrong or has expired")
+        self.farmer.refresh_from_db()
+        self.assertTrue(self.farmer.sms_consent)
+        correct = [m["code"] for m in reversed(otp.OUTBOX) if m["phone"] == self.farmer.phone][0]
+        self.client.post(f"/account/verify/{pk}/", {"code": correct})
+        self.farmer.refresh_from_db()
+        self.assertFalse(self.farmer.sms_consent)
+        # Replaying the consumed code does nothing.
+        self.farmer.sms_consent = True
+        self.farmer.save(update_fields=["sms_consent"])
+        self.client.post(f"/account/verify/{pk}/", {"code": correct})
+        self.farmer.refresh_from_db()
+        self.assertTrue(self.farmer.sms_consent)
 
     def test_delete_is_scheduled_for_14_days_and_stops_sms_now(self):
         before = timezone.now()
@@ -132,8 +166,9 @@ class SelfServiceDataRequestTests(TestCase):
 
     def test_recovery_option_on_the_form_cancels_pending_deletion(self):
         self._request_deletion()
-        r = self.client.post("/account/",
-                             {"phone": "98765 43210", "action": "recover", "confirm": "on"}, follow=True)
+        otp.OUTBOX.clear()
+        start = self._start("98765 43210", "recover")
+        r = self._verify(start)
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "it has been cancelled")
         self.farmer.refresh_from_db()
@@ -183,16 +218,21 @@ class SelfServiceDataRequestTests(TestCase):
         self.assertContains(r, "Enter a valid mobile number")
         self.assertTrue(Farmer.objects.exists())
 
-    def test_unknown_number_gets_the_same_confirmation_and_changes_nothing(self):
-        r = self._request_deletion("90000 00000")
-        self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "If that number is registered")
-        self.assertContains(r, "/account/recover/")
+    def test_unknown_number_gets_the_same_verification_page_and_no_sms(self):
+        otp.OUTBOX.clear()
+        r = self._start("90000 00000", "delete")
+        self.assertEqual(r.status_code, 302)
+        self.assertIn("/account/verify/", r.url)
+        page = self.client.get(r.url)
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Check your phone")
+        self.assertEqual(otp.OUTBOX, [])                  # no SMS sent for an unknown number
         self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
         self.assertTrue(SMSLog.objects.exists())
         self.assertFalse(DeletionRecord.objects.exists())
         self.farmer.refresh_from_db()
         self.assertIsNone(self.farmer.deletion_scheduled_for)
+        self.assertTrue(PhoneVerification.objects.filter(phone="+919000000000").exists())
 
 
 class RetentionTests(TestCase):

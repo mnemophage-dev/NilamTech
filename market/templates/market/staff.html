@@ -35,7 +35,23 @@
       <p class="help">The current 6-digit code in your authenticator app.</p></div>
     <button class="btn" type="submit">Sign in</button>
   </form>
-  <p class="staff-alt"><a href="/staff/join/">I have an invite code</a></p>
+  <p class="staff-alt"><a href="/staff/forgot/">Forgot password?</a> &middot; <a href="/staff/join/">I have an invite code</a></p>
+
+{% elif page == "forgot" %}
+  <h1>Reset admin password</h1>
+  <p class="lead">Enter your email, a current 6-digit code from your authenticator app, and a new password. The authenticator code proves it is your account.</p>
+  <form method="post" class="staffform" novalidate>
+    {% csrf_token %}
+    <div class="field"><label for="id_email">Email</label>
+      <input id="id_email" type="email" name="email" autocomplete="username" required></div>
+    <div class="field"><label for="id_otp">Authenticator code</label>
+      <input id="id_otp" type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></div>
+    <div class="field"><label for="id_password">New password</label>
+      <input id="id_password" type="password" name="password" autocomplete="new-password" required>
+      <p class="help">At least 8 characters. Avoid common words, your email and all-number passwords.</p></div>
+    <button class="btn" type="submit">Set new password</button>
+  </form>
+  <p class="staff-alt"><a href="/staff/login/">Back to sign in</a></p>
 
 {% elif page == "join" %}
   <h1>Create admin account</h1>

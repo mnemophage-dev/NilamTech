@@ -69,3 +69,10 @@ class StylesheetAndScriptTests(TestCase):
         js = self._asset("market/app.js")
         for token in ("data-theme-toggle", "data-contrast-toggle", "nt-theme", "nt-contrast"):
             self.assertIn(token, js)
+
+    def test_no_js_registration_wizard_hides_js_only_buttons(self):
+        css = self._asset("market/style.css")
+        self.assertIn("html:not(.js) [data-next], html:not(.js) [data-prev] { display: none; }", css)
+        r = self.client.get("/register/")
+        self.assertContains(r, "<noscript>")
+        self.assertContains(r, "data-next")

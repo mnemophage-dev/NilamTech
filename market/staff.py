@@ -1,10 +1,11 @@
 """Custom staff area: two-step sign-in, Owner-managed invites, farmer requests and crop-data review."""
-import base64, hashlib, hmac, math, secrets, struct, tempfile, time
+import hashlib, hmac, math, secrets, tempfile, time
 from datetime import date, timedelta
 from decimal import Decimal
 from functools import wraps
 from pathlib import Path
 
+import pyotp
 from django.conf import settings
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
@@ -18,6 +19,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 
+from . import ratelimit
 from .crop_profiles import load_profiles
 from .districts import TN_DISTRICTS
 from .growth_data import CROP_INFO, GROWTH_DATA_SOURCE, GROWTH_DAYS
@@ -35,13 +37,12 @@ def digest(s: str) -> str:
 
 
 def new_secret() -> str:
-    return base64.b32encode(secrets.token_bytes(20)).decode()
+    return pyotp.random_base32(length=32)
 
 
 def _totp_value(secret: str, step: int) -> str:
-    h = hmac.new(base64.b32decode(secret), struct.pack(">Q", step), hashlib.sha1).digest()
-    o = h[-1] & 15
-    return f"{(struct.unpack('>I', h[o:o + 4])[0] & 0x7FFFFFFF) % 1000000:06d}"
+    """The 6-digit TOTP code for a 30-second time step, using pyotp's RFC 6238 implementation."""
+    return pyotp.TOTP(secret).generate_otp(int(step))
 
 
 def totp_step(secret: str, code: str, last: int = 0):
@@ -49,9 +50,11 @@ def totp_step(secret: str, code: str, last: int = 0):
     code = (code or "").strip()
     if not (len(code) == 6 and code.isdigit()):
         return None
+    totp = pyotp.TOTP(secret)
     now = int(time.time() // 30)
     for step in (now - 1, now, now + 1):
-        if step > last and hmac.compare_digest(_totp_value(secret, step), code):
+        expected = totp.generate_otp(step)
+        if step > last and hmac.compare_digest(expected, code):
             return step
     return None
 
@@ -89,8 +92,8 @@ def staff_only(owner=False):
     return wrap
 
 
-def page(request, name, **ctx):
-    return render(request, "market/staff.html", {"page": name, **ctx})
+def page(request, name, http_status=200, **ctx):
+    return render(request, "market/staff.html", {"page": name, **ctx}, status=http_status)
 
 
 def sign_in(request):
@@ -101,6 +104,9 @@ def sign_in(request):
             return redirect(_safe_next(request, target, request.user))
     error, email = "", ""
     if request.method == "POST":
+        if not ratelimit.allow(request, "staff_login"):
+            return page(request, "login", http_status=429,
+                        error="Too many sign-in attempts. Wait 15 minutes and try again.", email=email, next=target)
         email = request.POST.get("email", "").strip().lower()
         p = StaffProfile.objects.select_related("user").filter(user__username=email).first()
         if p and not (p.locked_until and p.locked_until > timezone.now()):
@@ -124,6 +130,33 @@ def sign_out(request):
     if request.method == "POST":
         logout(request)
     return redirect("/staff/login/")
+
+
+def forgot_password(request):
+    """Self-service password reset with the second factor: email + current authenticator code."""
+    error = ""
+    if request.method == "POST":
+        if not ratelimit.allow(request, "staff_login"):
+            return page(request, "forgot", http_status=429,
+                        error="Too many attempts. Wait 15 minutes and try again.")
+        email = request.POST.get("email", "").strip().lower()
+        p = (StaffProfile.objects.select_related("user")
+             .filter(user__username=email, user__is_active=True).first())
+        locked = bool(p and p.locked_until and p.locked_until > timezone.now())
+        step = totp_step(p.totp_secret, request.POST.get("otp", ""), p.last_step) if p and not locked else None
+        try:
+            if not step:
+                raise ValidationError("Email or authenticator code is wrong.")
+            password = request.POST.get("password", "")
+            validate_password(password, p.user)
+            p.user.set_password(password)
+            p.user.save(update_fields=["password"])
+            p.last_step, p.failures, p.locked_until = step, 0, None
+            p.save(update_fields=["last_step", "failures", "locked_until"])
+            return redirect("/staff/login/")
+        except ValidationError as e:
+            error = " ".join(e.messages)
+    return page(request, "forgot", error=error)
 
 
 @transaction.atomic

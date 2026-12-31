@@ -91,6 +91,10 @@ class Recommendation(models.Model):
     expected_price = models.FloatField()
     baseline_price = models.FloatField()
     gain_pct = models.FloatField()
+    # 80% forecast interval at harvest and the statewide arrivals signal (nullable: older rows lack them)
+    price_low = models.FloatField(null=True, blank=True)
+    price_high = models.FloatField(null=True, blank=True)
+    arrivals_change_pct = models.FloatField(null=True, blank=True)
 
     class Meta:
         ordering = ["run", "district", "rank"]
@@ -249,6 +253,46 @@ class DeletionRecord(models.Model):
     reason = models.CharField(max_length=30)
     by = models.ForeignKey("auth.User", on_delete=models.PROTECT, null=True, blank=True)
     at = models.DateTimeField(auto_now_add=True)
+
+
+class PhoneVerification(models.Model):
+    """One phone-ownership check: a 6-digit code sent by SMS for a specific purpose.
+
+    Codes are stored only as an HMAC hash; the plain code never touches the database.
+    """
+    PURPOSE_REGISTER = "register"
+    PURPOSE_ACCOUNT = "account"
+    PURPOSE_EDIT = "edit"
+    PURPOSE_CHOICES = [
+        (PURPOSE_REGISTER, "Registration"),
+        (PURPOSE_ACCOUNT, "Stop/delete request"),
+        (PURPOSE_EDIT, "Profile edit"),
+    ]
+
+    phone = models.CharField(max_length=16, db_index=True)
+    purpose = models.CharField(max_length=12, choices=PURPOSE_CHOICES)
+    action = models.CharField(max_length=12, blank=True)
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField(db_index=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.purpose} verification #{self.pk}"
+
+
+class RateLimitBucket(models.Model):
+    """Fixed-window request counter shared across processes (e.g. public forms and sign-in)."""
+    key = models.CharField(max_length=255, unique=True)
+    window_start = models.DateTimeField()
+    count = models.PositiveIntegerField(default=0)
+
+    def __str__(self):
+        return f"{self.key}: {self.count}"
 
 
 class PendingBatch(models.Model):

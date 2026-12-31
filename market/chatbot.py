@@ -175,27 +175,30 @@ MESSAGES = {
               "பிறகு Register அழுத்தவும்.",
     },
     "after_register": {
-        "en": "After pressing Register you will see a confirmation page. No OTP or app is needed. We text you "
-              "about once a month after each forecast update, in your chosen language.",
+        "en": "After pressing Register we text a 6-digit code to your number. Enter it on the confirmation page "
+              "to confirm your number. Then we text you about once a month after each forecast update, in your "
+              "chosen language.",
         "ta": "Register அழுத்திய பிறகு உறுதிப்படுத்தல் பக்கம் தெரியும். OTP அல்லது ஆப் தேவையில்லை. "
               "மாதத்திற்கு ஒருமுறை முன்னறிவிப்பு புதுப்பிப்புக்குப் பிறகு, நீங்கள் தேர்ந்தெடுத்த மொழியில் "
               "SMS அனுப்புவோம்.",
     },
     "account_edit": {
-        "en": "This assistant cannot look up or change accounts. To update your details, or if your number "
-              "is already registered, contact the NilamTech team. Include your registered "
-              "mobile number; never send passwords or OTPs.",
+        "en": "This assistant cannot look up or change accounts. To update your details, open /account/edit/ "
+              "on this website, enter your registered mobile number and confirm the 6-digit code we text you. "
+              "If your number is already registered, registering again with the same number and confirming the "
+              "code updates your details. You can also contact the NilamTech team with your registered number.",
         "ta": "இந்த உதவியாளரால் கணக்கைப் பார்க்கவோ மாற்றவோ முடியாது. எண் அல்லது விவரங்களை மாற்ற, அல்லது எண் "
               "ஏற்கனவே பதிவு செய்யப்பட்டிருந்தால், நிலம்டெக் குழுவைத் தொடர்பு கொள்ளவும். "
               "பதிவு செய்த மொபைல் எண்ணைக் குறிப்பிடுங்கள்; கடவுச்சொல் அல்லது OTP அனுப்ப வேண்டாம்.",
     },
     "privacy": {
         "en": "Use the form at /account/ on this website to stop SMS or delete your account and data. "
-              "Enter your registered mobile number and tick the confirmation box; you do not need to contact "
-              "the team. Deleting stops SMS at once and erases the account after 14 days; you can cancel the "
-              "deletion within 14 days using the recovery link or the cancel option on that page. There is no "
-              "OTP, so we cannot verify ownership and anyone with the number can use it. SMS logs are removed "
-              "after 50 days (or when the account is deleted). A deletion record keeps only the date and action.",
+              "Enter your registered mobile number and tick the confirmation box; we then text a 6-digit code "
+              "to that number and you enter it to verify it is yours. Deleting stops SMS at once and erases "
+              "the account after 14 days; you can cancel the deletion within 14 days using the recovery link or "
+              "the cancel option on that page. You can also reply STOP to any NilamTech SMS. SMS logs are "
+              "removed after 50 days (or when the account is deleted). A deletion record keeps only the date "
+              "and action.",
         "ta": "SMS நிறுத்த அல்லது கணக்கு மற்றும் தரவை நீக்க, இந்த இணையதளத்தில் /account/ படிவத்தைப் பயன்படுத்தவும். "
               "பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு உறுதிப்படுத்தல் பெட்டியைத் தேர்ந்தெடுக்கவும்; குழுவைத் தொடர்பு "
               "கொள்ள வேண்டாம். நீக்கினால் உடனே SMS நிற்கும்; கணக்கு 14 நாட்களுக்குப் பிறகு அழிக்கப்படும். அந்த 14 "
@@ -215,8 +218,10 @@ MESSAGES = {
     },
     "how_it_works": {
         "en": "NilamTech fits an ARIMA model to past AgMarknet mandi prices, forecasts the price at harvest, "
-              "and keeps crops expected to be at least 5% above their 12-month average. Forecasts are "
-              "estimates, not guarantees — weather, pests and policy can change prices.",
+              "and keeps crops expected to be at least 5% above their seasonal baseline (same-month prices "
+              "over recent years, or the 12-month average when history is short). Each pick also shows an 80% "
+              "price range and the statewide arrivals signal. Forecasts are estimates, not guarantees - "
+              "weather, pests and policy can change prices.",
         "ta": "NilamTech கடந்த AgMarknet மண்டி விலைகளில் ARIMA மாதிரியைப் பொருத்தி, அறுவடைக் கால விலையை "
               "முன்னறிவிக்கிறது. 12 மாத சராசரியை விட குறைந்தது 5% அதிக விலை எதிர்பார்க்கும் பயிர்களை மட்டும் "
               "வைக்கிறது. இவை மதிப்பீடுகள் மட்டுமே, உத்தரவாதம் அல்ல.",
@@ -341,7 +346,7 @@ def _picks_answer(text: str, lang: str = "en"):
                 rec = p["rec"]
                 line = (f"- {rec.crop.display_name}: sow {rec.sow_month:%b %Y}, harvest around "
                         f"{rec.harvest_month:%b %Y}; expected Rs {rec.expected_price:,.0f}/quintal, "
-                        f"{rec.gain_pct:+.0f}% vs the 12-month average")
+                        f"{rec.gain_pct:+.0f}% vs the seasonal baseline")
                 if soil_label and p["fit"]:
                     line += f" ({p['fit']} fit for {soil_label.lower()})"
                 lines.append(line + ".")
@@ -451,6 +456,7 @@ def answer(question: str):
                        suggestions=["How do I get SMS alerts?", "How does NilamTech work?",
                                     "What crops do you cover?"],
                        links=[("Stop SMS or delete your data", "/account/"),
+                              ("Edit your details", "/account/edit/"),
                               ("Terms and disclaimers", "/terms/")],
                        lang=lang)
 
@@ -510,7 +516,9 @@ def answer(question: str):
                                                      "registration")):
         is_edit = _has(text, *account_words)
         return _result(_msg("account_edit" if is_edit else "after_register", lang),
-                       "account_edit" if is_edit else "after_register", lang=lang)
+                       "account_edit" if is_edit else "after_register",
+                       links=[("Edit your details", "/account/edit/")] if is_edit else
+                             [("Open registration", "/register/")], lang=lang)
 
     if _has(text, "phone", "mobile", "number", "மொபைல்", "கைபேசி", "எண்") and not _has(
             text, "district", "village", "land", "soil", "water", "irrigation", "crop"):

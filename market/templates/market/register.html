@@ -8,6 +8,9 @@
 </div></div>
 
 <section class="section"><div class="container wizard">
+  {% if rate_limited %}
+  <div class="callout callout--danger" role="alert"><p>Too many registration attempts from this connection. Please wait a few minutes and try again.</p></div>
+  {% endif %}
   <ol class="progress" aria-label="Registration steps">
     {% for step in form.STEPS %}
     <li{% if forloop.first %} class="is-current" aria-current="step"{% endif %}><span class="dot"><span>{{ forloop.counter }}</span></span><span class="lbl">{{ step.title }}</span></li>
@@ -26,7 +29,7 @@
 
       {% if step.key == "farmer" %}
         <h2 id="step-farmer-h">About you</h2>
-        <p class="step__intro">We use your number only for crop messages. You do not need an OTP or app.</p>
+        <p class="step__intro">We use your number only for crop messages. After this form we text you a 6-digit code to confirm your number.</p>
         <div class="fields">
           {% for field in fields %}
             {% if field.name == "name" %}{% include "market/_field.html" with field=field wide=True %}{% else %}{% include "market/_field.html" with field=field %}{% endif %}

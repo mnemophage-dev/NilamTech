@@ -1,0 +1,33 @@
+{% extends "market/base.html" %}
+{% block title %}Edit your details - NilamTech{% endblock %}
+{% block content %}
+<div class="page-banner"><div class="container">
+  <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Edit your details</p>
+  <h1>Edit your details</h1>
+  <p>Change your district, soil, crops or SMS settings. We first text a 6-digit code to your registered mobile number to confirm it is yours.</p>
+</div></div>
+
+<section class="section"><div class="container">
+  {% if done == "1" %}
+  <div class="callout callout--green" role="status"><p><strong>Done.</strong> Your details have been updated. New SMS alerts will use the new details.</p></div>
+  {% endif %}
+  {% if rate_limited %}
+  <div class="callout callout--danger" role="alert"><p>Too many requests. Please wait a few minutes before trying again.</p></div>
+  {% endif %}
+  <form method="post" class="card dataform" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="error-summary" role="alert"><p>Check the mobile number and try again.</p></div>
+    {% endif %}
+    {{ form.non_field_errors }}
+    <div class="field{% if form.phone.errors %} has-error{% endif %}">
+      <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+      {{ form.phone }}
+      <div class="help">{{ form.phone.help_text }}</div>
+      {% for e in form.phone.errors %}<div class="error" role="alert">{{ e }}</div>{% endfor %}
+    </div>
+    <button class="btn" type="submit">Text me a code</button>
+  </form>
+  <p><a href="{% url 'market:data_request' %}">Stop SMS or delete your data</a></p>
+</div></section>
+{% endblock %}
