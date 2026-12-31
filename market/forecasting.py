@@ -206,15 +206,22 @@ def build_recommendations(results: list[ForecastResult], growth_days: dict, data
                            (the first forecast month is the current month, so farmers get notice)
                            that fall inside one of the crop's sowing windows
     harvest month        = sow month + ceil(avg_growth_days / 30)
-    expected price       = forecast modal price in the harvest month
-    gain %               = expected price vs the average of the last `lookback_months` actual months
+    expected price       = forecast modal price in the harvest month (with its 80% interval)
+    baseline             = average actual price in the same calendar month over recent years when
+                           enough history exists (seasonal baseline), else the last `lookback_months`
+    gain %               = expected price vs the baseline
 
     seasons: {commodity: {month_number: season_name}}. A crop missing from `seasons` may be sown in any
     month. Every crop whose best candidate gains >= min_gain_pct is returned, ranked by gain within its
     area; showing only the top few is left to the website / SMS.
+
+    A statewide arrival forecast is used as a supply signal: arrivals_change_pct compares forecast
+    arrivals at harvest with recent average arrivals (None when no arrival forecast is available).
     """
     recs = []
     first_sow = pd.Timestamp(dataset_end).to_period("M").to_timestamp() + pd.DateOffset(months=2)
+    arrivals = {r.commodity: r for r in results
+                if r.metric == "arrival_qty" and r.area == STATE_WIDE}
     for r in results:
         if r.metric != "modal_price":
             continue
@@ -222,9 +229,12 @@ def build_recommendations(results: list[ForecastResult], growth_days: dict, data
         if not days:
             continue
         windows = (seasons or {}).get(r.commodity)
-        baseline = float(r.history.iloc[-lookback_months:].mean())
-        if not baseline:
+        hist = r.history.dropna()
+        fallback = float(hist.iloc[-lookback_months:].mean()) if len(hist) else 0.0
+        if not fallback:
             continue
+        arr = arrivals.get(r.commodity)
+        arr_base = float(arr.history.dropna().iloc[-lookback_months:].mean()) if (arr is not None and len(arr.history.dropna())) else 0.0
         best = None
         for k in range(lookahead):
             sow = first_sow + pd.DateOffset(months=k)
@@ -234,13 +244,24 @@ def build_recommendations(results: list[ForecastResult], growth_days: dict, data
             if harvest not in r.frame.index:
                 continue
             expected = float(r.frame.loc[harvest, "forecast"])
+            low = float(r.frame.loc[harvest, "lower"])
+            high = float(r.frame.loc[harvest, "upper"])
+            # Seasonal baseline: same calendar month in recent years (last 3 years), else 12-month mean.
+            same_month = hist[hist.index.month == harvest.month].iloc[-3:]
+            baseline = float(same_month.mean()) if len(same_month) >= 2 else fallback
+            if not baseline:
+                continue
             gain = (expected / baseline - 1) * 100
             if best is None or gain > best["gain_pct"]:
+                change = None
+                if arr is not None and arr_base and harvest in arr.frame.index:
+                    change = round((float(arr.frame.loc[harvest, "forecast"]) / arr_base - 1) * 100, 1)
                 best = {"commodity": r.commodity, "area": r.area,
                         "season": (windows or {}).get(sow.month, ""),
                         "sow_month": sow.date(), "harvest_month": harvest.date(),
                         "expected_price": round(expected, 2), "baseline_price": round(baseline, 2),
-                        "gain_pct": round(gain, 1)}
+                        "gain_pct": round(gain, 1), "price_low": round(low, 2),
+                        "price_high": round(high, 2), "arrivals_change_pct": change}
         if best and best["gain_pct"] >= min_gain_pct:
             recs.append(best)
 

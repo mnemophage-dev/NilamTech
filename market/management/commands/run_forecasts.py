@@ -82,7 +82,9 @@ class Command(BaseCommand):
                 Recommendation(run=run, crop=crops[x["commodity"]], district=x["area"], rank=x["rank"],
                                season=x["season"], sow_month=x["sow_month"], harvest_month=x["harvest_month"],
                                expected_price=x["expected_price"], baseline_price=x["baseline_price"],
-                               gain_pct=x["gain_pct"])
+                               gain_pct=x["gain_pct"], price_low=x.get("price_low"),
+                               price_high=x.get("price_high"),
+                               arrivals_change_pct=x.get("arrivals_change_pct"))
                 for x in recs], batch_size=1000)
             Crop.objects.update(is_forecastable=False)
             Crop.objects.filter(name__in={r.commodity for r in results}).update(is_forecastable=True)

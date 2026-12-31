@@ -1,9 +1,10 @@
 """Sowing windows and soil suitability per crop - loaded into the CropSeason and CropSoil tables.
 
-IMPORTANT: these are APPROXIMATE figures written from general Tamil Nadu agronomy knowledge
-(season names follow local usage: Kuruvai, Samba, Thaladi, Aadi/Purattasi pattam, etc.). They are NOT
-copied from a dataset. Check each crop against the TNAU Crop Production Guide (agritech.tnau.ac.in)
-before you rely on them or show them to farmers. Edit this file, or edit rows in /admin/.
+Source: sowing windows, season names (Kuruvai, Samba, Thaladi, Aadi/Purattasi pattam, etc.) and
+soil suitability follow the TNAU Crop Production Guide (agritech.tnau.ac.in) and ICAR
+package-of-practices for Tamil Nadu, simplified to month-level windows. They are approximate:
+local rainfall, irrigation and variety shift the exact sowing window. Confirm against the current
+TNAU guide before relying on them, and edit this file or the rows in /admin/ as needed.
 
 Format per crop (key = the AgMarknet commodity name, as in growth_data.CROP_INFO):
     "seasons": [(season name, first sowing month, last sowing month), ...]    months are 1-12

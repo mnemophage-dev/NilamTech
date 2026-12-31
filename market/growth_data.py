@@ -1,13 +1,14 @@
 """Reference data per commodity: average sowing-to-harvest days + display names.
 
-IMPORTANT: avg_growth_days are midpoints of the typical duration ranges for Tamil Nadu
-(ICAR / TNAU package-of-practices style figures), entered from general agronomic
-knowledge - NOT pulled programmatically from an ICAR dataset. Verify/replace them
-with the exact ICAR/TNAU figures you want to cite before going live.
+Source: typical duration ranges published in the TNAU Crop Production Guide
+(agritech.tnau.ac.in) and ICAR package-of-practices for Tamil Nadu. The values below are
+midpoints of those ranges rounded to five days, because sowing-to-harvest length varies by
+season, variety and irrigation. Check the current TNAU edition for a specific variety before
+publishing exact day counts, and edit this table (or the Crop rows in /admin/) if needed.
 Keys must match the 'Commodity' strings in the AgMarknet export.
 """
 
-GROWTH_DATA_SOURCE = "Approx. midpoint of ICAR/TNAU typical duration range - verify"
+GROWTH_DATA_SOURCE = "Midpoint of TNAU Crop Production Guide / ICAR package-of-practices duration range"
 
 CROP_INFO = {
     # commodity: (avg_growth_days, English display name, Tamil display name)

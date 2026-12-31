@@ -12,7 +12,7 @@
         <a class="btn" href="{% url 'market:register' %}">Register for SMS alerts</a>
         <a class="btn btn--ghost" href="#forecasts">See this season's picks</a>
       </div>
-      <p class="hero__note">Free alerts in English or Tamil. No app, no login, no OTP.</p>
+      <p class="hero__note">Free alerts in English or Tamil. No app or password; we text a code to confirm your number.</p>
     </div>
 
     <aside class="hero__panel" aria-label="Latest forecast">
@@ -84,25 +84,25 @@
     <div class="tablecard" data-inview>
       {% if picks %}
       <table class="picks">
-        <caption class="visually-hidden">Crops expected to sell above their recent average at harvest</caption>
-        <thead><tr><th scope="col">Crop</th><th scope="col">Sow in</th><th scope="col">Harvest around</th><th scope="col">Expected price (&#8377;/quintal)</th><th scope="col">Above 12-month average</th><th scope="col">{% if soil %}Fit for your soil{% else %}Grows best on{% endif %}</th></tr></thead>
+        <caption class="visually-hidden">Crops expected to sell above their usual price for that harvest month</caption>
+        <thead><tr><th scope="col">Crop</th><th scope="col">Sow in</th><th scope="col">Harvest around</th><th scope="col">Expected price (&#8377;/quintal)</th><th scope="col">Above seasonal baseline</th><th scope="col">{% if soil %}Fit for your soil{% else %}Grows best on{% endif %}</th></tr></thead>
         <tbody>
         {% for p in picks %}
           <tr>
             <td class="crop"><span class="rank">{{ forloop.counter }}</span>{{ p.rec.crop.display_name }}{% if p.rec.crop.display_name_ta %}<small lang="ta">{{ p.rec.crop.display_name_ta }}</small>{% endif %}</td>
             <td>{{ p.rec.sow_month|date:"M Y" }}{% if p.rec.season %}<small class="sub-note">{{ p.rec.season }}</small>{% endif %}</td>
             <td>{{ p.rec.harvest_month|date:"M Y" }}</td>
-            <td>&#8377;{{ p.rec.expected_price|floatformat:"0g" }}</td>
+            <td>&#8377;{{ p.rec.expected_price|floatformat:"0g" }}{% if p.rec.price_low is not None and p.rec.price_high is not None %}<small class="sub-note">80% range &#8377;{{ p.rec.price_low|floatformat:"0g" }}&ndash;{{ p.rec.price_high|floatformat:"0g" }}</small>{% endif %}{% if p.rec.arrivals_change_pct is not None %}<small class="sub-note">arrivals at harvest {{ p.rec.arrivals_change_pct|floatformat:0 }}% vs recent avg</small>{% endif %}</td>
             <td class="gain"><strong>+{{ p.rec.gain_pct|floatformat:0 }}%</strong><div class="bar"><i style="--w: {{ p.bar }}%"></i></div>{% if p.mape is not None %}<small class="sub-note">past test miss ~{{ p.mape|floatformat:0 }}%</small>{% endif %}</td>
             <td class="fit-cell">{% if soil %}{% if p.fit %}<span class="fit fit--{{ p.fit }}">{{ p.fit|capfirst }}</span>{% else %}<span class="muted">No soil data</span>{% endif %}{% else %}{{ p.rec.crop.best_soils|join:", "|default:"&ndash;" }}{% endif %}</td>
             </tr>
         {% endfor %}
         </tbody>
       </table>
-      <p class="footnote">Based on mandi data through {{ run.data_through|date:"F Y" }}. Only crops that are normally sown in the coming months are shown. "Past test miss" is the average gap between the model's guesses and real prices when we tested it on the last 6 known months. <a href="{% url 'market:how_it_works' %}#limits">Read what this cannot tell you.</a></p>
+      <p class="footnote">Based on mandi data through {{ run.data_through|date:"F Y" }}. Only crops that are normally sown in the coming months are shown. The 80% range is the model's uncertainty band around the expected harvest price. The arrivals line is a statewide supply signal (higher arrivals can soften prices). "Past test miss" is the average gap between the model's guesses and real prices when we tested it on the last 6 known months. Own district forecasts exist for {{ own_count }} of {{ district_total }} districts; the rest use Tamil Nadu-wide picks. <a href="{% url 'market:how_it_works' %}#limits">Read what this cannot tell you.</a></p>
       {% elif run %}
       <div class="empty"><h3>No crop stands out for {{ area_label }}{% if soil_label %} on {{ soil_label|lower }}{% endif %}</h3>
-        <p>In the latest forecast (data through {{ run.data_through|date:"F Y" }}), no crop that is normally sown in the next few months is expected to sell at least 5% above its recent average{% if soil %}, on a soil it suits{% endif %}. That is a result too. Picks change from month to month as sowing seasons come and go.</p>
+        <p>In the latest forecast (data through {{ run.data_through|date:"F Y" }}), no crop that is normally sown in the next few months is expected to sell at least 5% above its usual seasonal price at harvest{% if soil %}, on a soil it suits{% endif %}. That is a result too. Picks change from month to month as sowing seasons come and go.</p>
         {% if district or soil %}<a class="btn btn--ghost" href="{% url 'market:home' %}#forecasts">Clear filters</a>{% endif %}</div>
       {% else %}
       <div class="empty"><h3>The first forecast is not ready yet</h3>
@@ -117,7 +117,7 @@
     <div class="card">
       <ul class="updates">
         {% for p in picks %}
-        <li><span class="updates__date">Sow {{ p.rec.sow_month|date:"M Y" }}</span>{{ p.rec.crop.display_name }} ({{ area_label }}): about &#8377;{{ p.rec.expected_price|floatformat:"0g" }} per quintal expected around {{ p.rec.harvest_month|date:"M Y" }}, {{ p.rec.gain_pct|floatformat:0 }}% above the 12-month average.</li>
+        <li><span class="updates__date">Sow {{ p.rec.sow_month|date:"M Y" }}</span>{{ p.rec.crop.display_name }} ({{ area_label }}): about &#8377;{{ p.rec.expected_price|floatformat:"0g" }} per quintal expected around {{ p.rec.harvest_month|date:"M Y" }}{% if p.rec.price_low is not None %} (80% range &#8377;{{ p.rec.price_low|floatformat:"0g" }}&ndash;{{ p.rec.price_high|floatformat:"0g" }}){% endif %}, {{ p.rec.gain_pct|floatformat:0 }}% above the seasonal baseline for that harvest month.</li>
         {% endfor %}
         {% if run %}<li><span class="updates__date">Data</span>Latest forecast uses mandi prices through {{ run.data_through|date:"F Y" }}.</li>{% endif %}
         <li><span class="updates__date">Districts</span>Districts with enough market history get their own forecast. Others see Tamil Nadu-wide picks.</li>
@@ -167,7 +167,7 @@
       <li><strong>Collect prices</strong>We use public market price records from AgMarknet.</li>
       <li><strong>Study the trend</strong>We look at how prices moved before and estimate where they may go.</li>
       <li><strong>Check your season and soil</strong>We look at when you can sow, when you would harvest, and what suits your land.</li>
-      <li><strong>Send a message</strong>You get an SMS when a crop may sell at least 5% above its average for the past year.</li>
+      <li><strong>Send a message</strong>You get an SMS when a crop may sell at least 5% above its usual price for that harvest month.</li>
     </ol>
     <a class="btn" href="{% url 'market:how_it_works' %}">Read the plain-words guide</a>
   </div>
