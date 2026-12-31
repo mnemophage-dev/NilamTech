@@ -20,13 +20,16 @@ A basic mobile phone is enough for messages. There is no app, password or OTP.
 
 You can stop SMS alerts, or delete your account and all your data, yourself on the website at `/account/`.
 Enter your registered mobile number, choose **Stop SMS alerts** or **Delete my account and all data**, tick the
-confirmation box and press **Apply**. The change happens immediately, and you do not need to contact the
-NilamTech team.
+confirmation box and press **Apply**. You do not need to contact the NilamTech team.
 
-Deleting removes your farmer record, crop choices and SMS message logs from the live database. We keep only a
-record of the date and action, with no name or phone number. Our records of messages sent to you are also
-removed automatically after 50 days. Setting up the form without a login or OTP means anyone who knows your
-registered number can use it. We will never ask you for an OTP or password.
+Stopping SMS happens immediately. Deleting stops SMS immediately too, and your account is erased after
+**14 days**. During those 14 days you can cancel the deletion: use the recovery link shown after you apply, or
+choose **Cancel a pending deletion** on the same page with your registered number.
+
+After 14 days, deleting removes your farmer record, crop choices and SMS message logs from the live database.
+We keep only a record of the date and action, with no name or phone number. Our records of messages sent to you
+are also removed automatically after 50 days. Setting up the form without a login or OTP means anyone who knows
+your registered number can use it. We will never ask you for an OTP or password.
 
 ## More information
 

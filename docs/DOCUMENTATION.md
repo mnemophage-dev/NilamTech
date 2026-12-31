@@ -235,6 +235,9 @@ crop and use the inline tables), and queried (for example "all crops that suit b
   `irrigation`, `crops_of_interest` (empty means "all crops")
 - Step 3: `sms_consent`, `terms_accepted_at`, `terms_version`
 - Housekeeping: `is_active`, `registered_at`
+- Pending deletion: `deletion_requested_at`, `deletion_scheduled_for` (14 days after the request),
+  `deletion_token` (recovery link) and `sms_consent_before_deletion` (restored if recovered; all cleared on recovery
+  or when the farmer is purged)
 
 Forecast runs are never overwritten. Each run adds new rows, so you keep a history. The website always
 uses the newest `ForecastRun`.
@@ -482,7 +485,8 @@ The arrival (tonnage) forecast is stored but not yet used in the recommendation.
 | `/how-it-works/` | `HowItWorksView` | `how_it_works.html` |
 | `/register/` | `RegisterView` | `register.html` |
 | `/registered/` | `RegisteredView` | `registered.html` |
-| `/account/` | `DataRequestView` | `data_request.html` — public self-service: stop SMS or delete account and data immediately (phone + action + confirmation; no login/OTP; uniform confirmation) |
+| `/account/` | `DataRequestView` | `data_request.html` — public self-service: stop SMS, request account deletion (erased after 14 days) or cancel a pending deletion (phone + action + confirmation; no login/OTP; uniform confirmation with recovery link) |
+| `/account/recover/<token>/` | `recover_account` | `recover_account.html` — one-click recovery link for a pending deletion within its 14-day window |
 | `/terms/` | `TermsView` | `terms.html` |
 | `/credits/` | `CreditsView` | `credits.html` (standalone, no site header or footer) |
 | `/assistant/` | `AssistantView` | `assistant.html` — rule-based helper (GET `?q=` works without JS; POST also answers the chat widget as JSON) |
@@ -601,14 +605,17 @@ python manage.py send_alerts               # really sends (needs Twilio keys in 
 - **Scheduling:** run the monthly routine from cron (Linux/macOS) or Task Scheduler (Windows):
   `import_market_data` (with the new CSV) -> `run_forecasts` -> `send_alerts`.
 - **Unsubscribe / deletion:** farmers can use `/account/` themselves: **Stop SMS** turns off `sms_consent` and
-  keeps the account, or **Delete my account and all data** removes the farmer, crop choices and SMS logs and
-  leaves a no-PII `DeletionRecord`. There is no login or OTP, so the page shows the same confirmation whether or
-  not the number is registered. An Owner can also handle a request at `/staff/farmers/`. A farmer can be
-  deactivated in `/admin/` (deleting in Django admin is disabled on purpose). See section 15 and
-  [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md).
+  keeps the account; **Delete my account and all data** stops SMS immediately, schedules erasure **14 days**
+  later (`ACCOUNT_DELETION_GRACE_DAYS`) and gives a recovery link (plus a "Cancel a pending deletion" option on
+  the same form) valid until then. When the 14 days end, `purge_expired_data` removes the farmer, crop choices and
+  SMS logs and leaves a no-PII `DeletionRecord` (reason `self-service`). There is no login or OTP, so the page
+  shows the same confirmation whether or not the number is registered. An Owner can also handle a request
+  immediately at `/staff/farmers/`. A farmer can be deactivated in `/admin/` (deleting in Django admin is
+  disabled on purpose). See section 15 and [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md).
 - **Retention:** message records (`SMSLog`) are kept for **50 days** after sending (`SMS_RETENTION_DAYS` in
-  `nilamtech/settings.py`) and then removed by the daily `python manage.py purge_expired_data` command. Twilio's
-  own logs and hosting backups are separate copies; see [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md) for
+  `nilamtech/settings.py`), and pending self-service deletions are carried out **14 days** after the request
+  (`ACCOUNT_DELETION_GRACE_DAYS`), by the daily `python manage.py purge_expired_data` command. Twilio's own logs
+  and hosting backups are separate copies; see [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md) for
   handling them. Schedule the purge daily alongside the monthly pipeline.
 
 ---
@@ -839,10 +846,11 @@ There is no public admin sign-up. **The single source of truth for accounts, dat
 4. **Removing an admin:** Owner at `/staff/admins/` (confirmation required; self-removal and removing the last
    Owner are blocked). The account is disabled and anonymised, the staff profile is deleted and a no-PII
    `DeletionRecord` is written.
-5. **Farmer requests:** farmers can stop SMS or delete their account and all their SMS logs themselves at
-   `/account/`, leaving a no-PII `DeletionRecord`; an Owner can also do the same at `/staff/farmers/` after
-   verifying the request. Deleting a farmer in Django admin is disabled so every deletion goes through one of
-   these pages and is recorded.
+5. **Farmer requests:** farmers can stop SMS, request deletion or recover themselves at `/account/`. A deletion
+   request stops SMS immediately and erases the account after 14 days unless cancelled with the recovery link or
+   the cancel option; when the purge runs it leaves a no-PII `DeletionRecord`. An Owner can also delete
+   immediately at `/staff/farmers/` after verifying the request. Deleting a farmer in Django admin is disabled so
+   every deletion goes through one of these pages and is recorded.
    **Online dashboard and message history:** `/staff/` is the dashboard after sign-in: latest forecast run, number
    of forecastable crops, pending crop-data batches, and for Owners also farmer counts and SMS totals/last send
    (empty database shows "Not run yet" and `0`s). Owners can open `/staff/messages/` for the last 50 days of SMS
@@ -928,11 +936,13 @@ Render deployment section (17).
 
 Be upfront about these in the demo.
 
-1. **No SMS "STOP" handling.** Farmers can stop SMS or delete their account themselves at `/account/` (and an
-   Owner can at `/staff/farmers/`), but there is no one-click link in the message or Twilio STOP keyword handling.
-   Twilio supports STOP keywords on its own numbers.
+1. **No SMS "STOP" handling.** Farmers can stop SMS, request deletion (carried out after 14 days with a recovery
+   window) or recover themselves at `/account/` (and an Owner can act at `/staff/farmers/`), but there is no
+   one-click link in the message or Twilio STOP keyword handling. Twilio supports STOP keywords on its own
+   numbers.
 2. **No phone verification (OTP).** Anyone can register any number, which could text strangers, and anyone who
-   knows a registered number can stop or delete it through `/account/`. Add an OTP step before going public.
+   knows a registered number can stop, delete or recover it through `/account/`. Add an OTP step before going
+   public.
 3. **Terms are a draft** and need legal review. The statements "we do not sell your mobile number"
    and the data-use paragraph must match what you really do.
 4. **Details to replace when available:** there is no public phone number or email listed yet; add real
@@ -952,7 +962,8 @@ Be upfront about these in the demo.
    `DJANGO_DEBUG=0`, a real secret key, `collectstatic`, and a production server, plus HTTPS. Section 17 covers
    Render (web service) + Neon (PostgreSQL) + a daily scheduler for the retention purge, which is the supported
    deployment path. The app sets secure cookie/HTTPS/HSTS flags when debug is off, and staff sign-in needs 30
-   idle-minute sessions and 50-day message retention enforced by running `purge_expired_data` daily - locally by
+   idle-minute sessions, 50-day message retention and 14-day deletion grace period enforced by running
+   `purge_expired_data` daily - locally by
    Task Scheduler/cron, on Render via a Render Cron Job or external scheduler hitting the endpoint in section 17
    (see [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
    deletion/retention process. The monthly pipeline (`run_forecasts`, `send_alerts`) needs numpy/statsmodels/twilio
@@ -983,7 +994,7 @@ python manage.py migrate                            # apply database changes
 python manage.py makemigrations market              # after editing models.py
 python manage.py create_first_admin                 # one Owner admin (email + password + authenticator app)
 python manage.py create_first_admin --recover       # server-side recovery for a locked-out Owner
-python manage.py purge_expired_data [--dry-run]     # delete SMS logs > 50 days, expired invites, expired sessions
+python manage.py purge_expired_data [--dry-run]     # delete SMS logs > 50 days, due account deletions, expired invites/sessions
 python manage.py test market --settings=nilamtech.test_settings   # automated tests (SQLite, no PostgreSQL)
 python manage.py shell                              # Python prompt with the database loaded
 
@@ -1001,8 +1012,8 @@ python scripts/forecast_arima.py                    # forecasts to CSV, no datab
 
 **Monthly routine:** export new district-level AgMarknet CSV(s) into `data/raw/` (or upload them at `/staff/data/`
 and approve the cleaned batch) -> `import_market_data` -> `run_forecasts` -> `send_alerts --dry-run` -> check ->
-`send_alerts`. **Daily:** `purge_expired_data` (enforces the 50-day SMS retention, removes expired unused invites
-and expired sessions).
+`send_alerts`. **Daily:** `purge_expired_data` (enforces the 50-day SMS retention and 14-day account deletion
+grace period, removes expired unused invites and expired sessions).
 
 **Admin sign-in:** `/staff/login/` (email + password + authenticator code, any browser). Invites and removals:
 `/staff/admins/`. Crop-data review: `/staff/data/`. Farmer stop-SMS/deletion: self-service at `/account/` or an

@@ -1,0 +1,26 @@
+{% extends "market/base.html" %}
+{% block title %}Keep your account - NilamTech{% endblock %}
+{% block content %}
+<div class="page-banner"><div class="container">
+  <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Keep your account</p>
+  <h1>Keep your account</h1>
+  <p>Cancel a pending NilamTech account deletion request.</p>
+</div></div>
+
+<section class="section"><div class="container prose">
+  {% if valid_link %}
+  <div class="callout callout--green">
+    <p><strong>Your account is still here.</strong> This recovery link cancels the pending deletion and restores SMS alerts if they were on before. Press the button below within the recovery period to keep your account.</p>
+  </div>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">Keep my account and cancel deletion</button>
+  </form>
+  {% else %}
+  <div class="callout">
+    <p><strong>This recovery link is not valid or has expired.</strong> A deletion request can be cancelled only before its {{ grace_days }}-day period ends. If your account has already been deleted, you can register again.</p>
+  </div>
+  {% endif %}
+  <p><a href="{% url 'market:data_request' %}">Back to Stop SMS or delete your data</a></p>
+</div></section>
+{% endblock %}

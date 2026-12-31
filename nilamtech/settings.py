@@ -139,6 +139,9 @@ CRON_SECRET = os.environ.get("CRON_SECRET", "").strip()
 # SMS / message records are kept for this many days, then removed by `manage.py purge_expired_data`.
 SMS_RETENTION_DAYS = 50
 
+# Self-service account deletion takes effect after this many days; the farmer can recover until then.
+ACCOUNT_DELETION_GRACE_DAYS = 14
+
 # Twilio - use a Messaging Service SID (preferred) or a from-number
 TWILIO_ACCOUNT_SID = os.environ.get("TWILIO_ACCOUNT_SID", "")
 TWILIO_AUTH_TOKEN = os.environ.get("TWILIO_AUTH_TOKEN", "")

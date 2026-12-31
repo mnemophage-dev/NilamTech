@@ -66,11 +66,16 @@ class SelfServiceDataRequestTests(TestCase):
         self.run = ForecastRun.objects.create(data_through=date(2026, 1, 1), horizon_months=12)
         self.log = SMSLog.objects.create(farmer=self.farmer, run=self.run, body="Plant ragi.", status="sent")
 
+    def _request_deletion(self, phone="+91 98765 43210"):
+        return self.client.post("/account/",
+                                {"phone": phone, "action": "delete", "confirm": "on"}, follow=True)
+
     def test_page_is_public_and_explains_self_service(self):
         r = self.client.get("/account/")
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Stop messages or delete your data")
         self.assertContains(r, "You do not need to contact the NilamTech team")
+        self.assertContains(r, "14 days")
         self.assertContains(r, 'name="phone"')
         self.assertContains(r, 'name="action"')
         self.assertContains(r, 'name="confirm"')
@@ -87,19 +92,87 @@ class SelfServiceDataRequestTests(TestCase):
         self.assertTrue(SMSLog.objects.filter(pk=self.log.pk).exists())
         self.assertFalse(DeletionRecord.objects.filter(kind="farmer").exists())
 
-    def test_delete_removes_farmer_and_messages_and_records_audit_without_pii(self):
-        r = self.client.post("/account/",
-                             {"phone": "+91 98765 43210", "action": "delete", "confirm": "on"}, follow=True)
+    def test_delete_is_scheduled_for_14_days_and_stops_sms_now(self):
+        before = timezone.now()
+        r = self._request_deletion()
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, "have been deleted")
-        self.assertFalse(Farmer.objects.exists())
-        self.assertFalse(SMSLog.objects.exists())
+        self.assertContains(r, "scheduled to be deleted after 14 days")
+        self.assertContains(r, "/account/recover/")
+        self.farmer.refresh_from_db()
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertTrue(SMSLog.objects.filter(pk=self.log.pk).exists())
+        self.assertTrue(Crop.objects.filter(pk=self.crop.pk).exists())
+        self.assertFalse(self.farmer.sms_consent)
+        self.assertTrue(self.farmer.sms_consent_before_deletion)
+        self.assertTrue(self.farmer.deletion_token)
+        self.assertIsNotNone(self.farmer.deletion_requested_at)
+        self.assertGreaterEqual(self.farmer.deletion_scheduled_for - before, timedelta(days=14))
+        self.assertLessEqual(self.farmer.deletion_scheduled_for - before, timedelta(days=14, seconds=10))
+        self.assertFalse(DeletionRecord.objects.exists())
+
+    def test_recovery_link_keeps_the_account_and_restores_consent(self):
+        self._request_deletion()
+        self.farmer.refresh_from_db()
+        url = f"/account/recover/{self.farmer.deletion_token}/"
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "This recovery link cancels the pending deletion")
+        r = self.client.post(url, follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Your account is kept")
+        self.farmer.refresh_from_db()
+        self.assertIsNone(self.farmer.deletion_requested_at)
+        self.assertIsNone(self.farmer.deletion_scheduled_for)
+        self.assertEqual(self.farmer.deletion_token, "")
+        self.assertIsNone(self.farmer.sms_consent_before_deletion)
+        self.assertTrue(self.farmer.sms_consent)
+        call_command("purge_expired_data", stdout=StringIO())
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertFalse(DeletionRecord.objects.exists())
+
+    def test_recovery_option_on_the_form_cancels_pending_deletion(self):
+        self._request_deletion()
+        r = self.client.post("/account/",
+                             {"phone": "98765 43210", "action": "recover", "confirm": "on"}, follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "it has been cancelled")
+        self.farmer.refresh_from_db()
+        self.assertIsNone(self.farmer.deletion_scheduled_for)
+        self.assertEqual(self.farmer.deletion_token, "")
+        self.assertTrue(self.farmer.sms_consent)
+
+    def test_purge_deletes_accounts_after_the_14_day_period_with_no_pii_record(self):
+        self._request_deletion()
+        other = Farmer.objects.create(name="Kept Farmer", phone="+919000000001", sms_consent=True)
+        Farmer.objects.filter(pk=self.farmer.pk).update(
+            deletion_scheduled_for=timezone.now() - timedelta(seconds=1))
+        call_command("purge_expired_data", stdout=StringIO())
+        self.assertFalse(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertFalse(SMSLog.objects.filter(pk=self.log.pk).exists())
+        self.assertTrue(Farmer.objects.filter(pk=other.pk).exists())
         self.assertTrue(Crop.objects.filter(pk=self.crop.pk).exists())
         record = DeletionRecord.objects.get(kind="farmer")
         self.assertEqual((record.reason, record.by), ("self-service", None))
         text = " ".join(str(v) for v in DeletionRecord.objects.values().get(pk=record.pk).values())
         self.assertNotIn("9876543210", text)
         self.assertNotIn("Ravi", text)
+
+    def test_expired_recovery_link_is_rejected_and_dry_run_keeps_due_accounts(self):
+        self._request_deletion()
+        self.farmer.refresh_from_db()
+        token = self.farmer.deletion_token
+        Farmer.objects.filter(pk=self.farmer.pk).update(
+            deletion_scheduled_for=timezone.now() - timedelta(seconds=1))
+        url = f"/account/recover/{token}/"
+        r = self.client.post(url)
+        self.assertContains(r, "not valid or has expired")
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        call_command("purge_expired_data", "--dry-run", stdout=StringIO())
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertFalse(DeletionRecord.objects.exists())
+        call_command("purge_expired_data", stdout=StringIO())
+        self.assertFalse(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertTrue(DeletionRecord.objects.filter(kind="farmer").exists())
 
     def test_invalid_input_and_missing_confirmation_change_nothing(self):
         r = self.client.post("/account/", {"phone": "98765 43210", "action": "delete"})
@@ -111,13 +184,15 @@ class SelfServiceDataRequestTests(TestCase):
         self.assertTrue(Farmer.objects.exists())
 
     def test_unknown_number_gets_the_same_confirmation_and_changes_nothing(self):
-        r = self.client.post("/account/",
-                             {"phone": "90000 00000", "action": "delete", "confirm": "on"}, follow=True)
+        r = self._request_deletion("90000 00000")
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "If that number is registered")
+        self.assertContains(r, "/account/recover/")
         self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
         self.assertTrue(SMSLog.objects.exists())
         self.assertFalse(DeletionRecord.objects.exists())
+        self.farmer.refresh_from_db()
+        self.assertIsNone(self.farmer.deletion_scheduled_for)
 
 
 class RetentionTests(TestCase):
@@ -134,6 +209,9 @@ class RetentionTests(TestCase):
 
     def test_policy_is_50_days(self):
         self.assertEqual(settings.SMS_RETENTION_DAYS, 50)
+
+    def test_self_service_deletion_grace_period_is_14_days(self):
+        self.assertEqual(settings.ACCOUNT_DELETION_GRACE_DAYS, 14)
 
     def test_purge_removes_old_messages_but_keeps_recent_ones(self):
         call_command("purge_expired_data", stdout=StringIO())

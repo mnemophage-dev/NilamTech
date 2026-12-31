@@ -19,6 +19,7 @@ urlpatterns = [
     path("register/", views.RegisterView.as_view(), name="register"),
     path("registered/", views.RegisteredView.as_view(), name="registered"),
     path("account/", views.DataRequestView.as_view(), name="data_request"),
+    path("account/recover/<str:token>/", views.recover_account, name="recover_account"),
     path("terms/", views.TermsView.as_view(), name="terms"),
     path("credits/", views.CreditsView.as_view(), name="credits"),
     path("assistant/", views.AssistantView.as_view(), name="assistant"),

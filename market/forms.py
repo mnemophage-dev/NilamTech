@@ -125,7 +125,8 @@ class DataRequestForm(forms.Form):
 
     ACTION_CHOICES = [
         ("stop", "Stop SMS alerts (keep my account and land details)"),
-        ("delete", "Delete my account and all data (account, crop choices and SMS logs)"),
+        ("delete", "Delete my account and all data (stops SMS now; erased after 14 days)"),
+        ("recover", "Cancel a pending deletion and keep my account"),
     ]
 
     phone = forms.CharField(
@@ -145,7 +146,7 @@ class DataRequestForm(forms.Form):
     )
     confirm = forms.BooleanField(
         required=True,
-        label="I am the owner of this mobile number and I understand this action takes effect immediately.",
+        label="I am the owner of this mobile number and I understand this request is handled as described on this page.",
         error_messages={"required": "Tick the confirmation box to continue."},
     )
 

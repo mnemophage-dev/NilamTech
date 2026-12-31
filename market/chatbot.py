@@ -192,11 +192,15 @@ MESSAGES = {
     "privacy": {
         "en": "Use the form at /account/ on this website to stop SMS or delete your account and data. "
               "Enter your registered mobile number and tick the confirmation box; you do not need to contact "
-              "the team. There is no OTP, so we cannot verify ownership and anyone with the number can use it. "
-              "SMS logs are removed after 50 days. A deletion record keeps only the date and action.",
+              "the team. Deleting stops SMS at once and erases the account after 14 days; you can cancel the "
+              "deletion within 14 days using the recovery link or the cancel option on that page. There is no "
+              "OTP, so we cannot verify ownership and anyone with the number can use it. SMS logs are removed "
+              "after 50 days (or when the account is deleted). A deletion record keeps only the date and action.",
         "ta": "SMS நிறுத்த அல்லது கணக்கு மற்றும் தரவை நீக்க, இந்த இணையதளத்தில் /account/ படிவத்தைப் பயன்படுத்தவும். "
               "பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு உறுதிப்படுத்தல் பெட்டியைத் தேர்ந்தெடுக்கவும்; குழுவைத் தொடர்பு "
-              "கொள்ள வேண்டாம். OTP இல்லாததால் உரிமையைச் சரிபார்க்க முடியாது. SMS பதிவுகள் 50 நாட்களுக்குப் பிறகு "
+              "கொள்ள வேண்டாம். நீக்கினால் உடனே SMS நிற்கும்; கணக்கு 14 நாட்களுக்குப் பிறகு அழிக்கப்படும். அந்த 14 "
+              "நாட்களுக்குள் மீட்பு இணைப்பு அல்லது படிவத்தில் ரத்து செய்யும் விருப்பத்தைப் பயன்படுத்தி நீக்கத்தை "
+              "ரத்து செய்யலாம். OTP இல்லாததால் உரிமையைச் சரிபார்க்க முடியாது. SMS பதிவுகள் 50 நாட்களுக்குப் பிறகு "
               "நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் தேதியும் செயலும் மட்டுமே இருக்கும்.",
     },
     "contact": {

@@ -24,13 +24,13 @@ passwords exist because farmers do not have logins on this site yet.
 
 | Data | Table (`market_*` unless noted) | Fields | Kept until |
 |---|---|---|---|
-| Farmer details | `farmer` (+ `farmer_crops_of_interest` join table) | name, phone, language, district, village, land area/unit, soil, irrigation, crop choices, SMS consent, terms version and time, active flag, registered time | Verified deletion request. "Stop SMS" only turns off `sms_consent` and keeps the account. |
+| Farmer details | `farmer` (+ `farmer_crops_of_interest` join table) | name, phone, language, district, village, land area/unit, soil, irrigation, crop choices, SMS consent, terms version and time, active flag, registered time; while a deletion is pending also request/scheduled times, recovery token and previous SMS consent | Self-service deletion request, erased **14 days** later unless recovered on `/account/`; staff deletion is immediate. "Stop SMS" only turns off `sms_consent` and keeps the account. |
 | SMS / message records | `smslog` | farmer link, forecast-run link, message body, Twilio id, status, error, sent time | **50 days after sending** (automatic purge), or immediately when the farmer is deleted or `reset_market_data` wipes market data. |
 | Admin login account | `auth_user` | email as username, password hash (never plain text), staff/superuser flags, last login | Admin removal, then anonymised (see section 5). |
 | Admin security profile | `staffprofile` | role (`owner` / `data`), TOTP authenticator secret, last used code step, failure count, lock time | Deleted when the admin is removed. The TOTP secret must be stored so codes can be checked; it is not encrypted, so database access must be restricted. |
 | Admin invites | `admininvite` | email, role, SHA-256 hash of invite code, creator, expiry, used time | Unused invites are deleted when they expire (48 hours). Used invites stay as an audit row with the email cleared and only the code hash kept. |
 | Crop-data batches | `pendingbatch` | source name, crop rows, dropped-row counts, status, submitting and reviewing admin, timestamps | Retained as an audit trail. Contains crop data only, never personal data. |
-| Deletion proof | `deletionrecord` | kind (`farmer` / `admin`), reason, admin id, time | Kept indefinitely. Contains no name, phone number or other personal details. |
+| Deletion proof | `deletionrecord` | kind (`farmer` / `admin`), reason, admin id (empty for self-service), time | Kept indefinitely. Contains no name, phone number or other personal details. |
 | Sessions | `django_session` | login state, temporary signup authenticator key | 30 idle minutes; expired rows removed by `purge_expired_data`. |
 | Django admin history | `django_admin_log` | which admin changed which record | Kept with admin actions. Migration `0005` scrubbed old farmer entries; new farmer entries show only `Farmer #<id>`, and change messages list field names only, not values. |
 
@@ -39,7 +39,8 @@ passwords exist because farmers do not have logins on this site yet.
 - **Owner** — everything: crop data, admins, farmer requests, and the Django database admin at `/admin/`.
 - **Data admin** — crop data only: upload, manual entry, review/approve/reject. Cannot open `/admin/`, `/staff/admins/` or `/staff/farmers/`.
 
-**Current retention constant:** `SMS_RETENTION_DAYS = 50` in `nilamtech/settings.py`.
+**Current retention constants:** `SMS_RETENTION_DAYS = 50` and `ACCOUNT_DELETION_GRACE_DAYS = 14` in
+`nilamtech/settings.py`.
 
 ## 3. Admin accounts: creating and signing in
 
@@ -81,17 +82,26 @@ HTTPS-only, HTTP requests redirect to HTTPS and HSTS is on. **Never run producti
 
 ### Self-service on the public website
 
-Farmers can stop SMS or delete their own account at `/account/` (no login, no team contact):
+Farmers can stop SMS, request deletion or cancel a pending deletion at `/account/` (no login, no team contact):
 
 1. Enter the registered mobile number (10 digits are enough; `+91` is ignored).
-2. Choose **Stop SMS alerts** (sets `sms_consent = false`; the account and land details stay) or
-   **Delete my account and all data** (deletes the farmer row, crop choices and all SMS logs immediately).
+2. Choose one action:
+   - **Stop SMS alerts** — sets `sms_consent = false`; the account and land details stay. Immediate.
+   - **Delete my account and all data** — stops SMS immediately and schedules deletion **14 days** later
+     (`deletion_scheduled_for`, `deletion_requested_at`, a random `deletion_token`, and the previous SMS consent
+     so recovery can restore it). The farmer row, crop choices and SMS logs stay in the live database during
+     the grace period; `purge_expired_data` erases them once the 14 days are over.
+   - **Cancel a pending deletion** — within the 14 days, clears the pending deletion fields and restores the
+     previous SMS consent. The confirmation page also shows a one-click recovery link
+     (`/account/recover/<token>/`) that does the same.
 3. Tick the confirmation box and apply.
 
-The action happens immediately. Because there is no login or OTP, the page never reveals whether a number is
-registered — it shows the same confirmation either way. This also means anyone who knows a registered number
-can stop or delete that account; record this limitation in any privacy review. A self-service deletion leaves
-one `DeletionRecord` row (kind `farmer`, reason `self-service`, by empty, time) with no personal details.
+The stop and recover actions happen immediately; deletion is carried out after 14 days by the daily purge
+command. Because there is no login or OTP, the page never reveals whether a number is registered — it shows the
+same confirmation (and a recovery link) either way. This also means anyone who knows a registered number can
+stop, delete or recover that account; record this limitation in any privacy review. A completed self-service
+deletion leaves one `DeletionRecord` row (kind `farmer`, reason `self-service`, by empty, time) with no
+personal details. A recovery link is rejected once the 14 days have passed.
 
 ### Staff override
 
@@ -137,6 +147,8 @@ python manage.py purge_expired_data             # delete it
 It removes:
 
 - SMS/message logs whose `sent_at` is older than **50 days**;
+- farmers whose self-service deletion grace period (**14 days**) has ended, with their crop choices and SMS logs,
+  adding one no-PII `DeletionRecord` each (reason `self-service`);
 - unused admin invites past their 48-hour expiry (this also deletes the invited email);
 - expired session rows.
 

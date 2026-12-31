@@ -1,19 +1,21 @@
 import hmac
+import secrets
+from datetime import timedelta
 from io import StringIO
 
 from django.conf import settings
 from django.core.management import call_command
-from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse, reverse_lazy
+from django.utils import timezone
 from django.views.decorators.http import require_GET
 from django.views.generic import FormView, TemplateView
 
 from . import chatbot
 from .districts import TN_DISTRICTS
 from .forms import DataRequestForm, FarmerRegistrationForm
-from .models import TERMS_VERSION, Crop, CropSoil, DeletionRecord, Farmer, ForecastRun
+from .models import TERMS_VERSION, Crop, CropSoil, Farmer, ForecastRun
 from .picks import STATE_LABEL, districts_with_forecasts, picks_for
 
 
@@ -65,11 +67,25 @@ class RegisteredView(TemplateView):
     template_name = "market/registered.html"
 
 
+def _cancel_deletion(farmer):
+    """Recover a pending self-service deletion and restore the previous SMS consent."""
+    restored_consent = bool(farmer.sms_consent_before_deletion)
+    farmer.deletion_requested_at = None
+    farmer.deletion_scheduled_for = None
+    farmer.deletion_token = ""
+    farmer.sms_consent_before_deletion = None
+    farmer.sms_consent = restored_consent
+    farmer.save(update_fields=[
+        "deletion_requested_at", "deletion_scheduled_for", "deletion_token",
+        "sms_consent_before_deletion", "sms_consent",
+    ])
+
+
 class DataRequestView(FormView):
-    """Public self-service: stop SMS or delete a farmer account immediately, without contacting the team.
+    """Public self-service: stop SMS, request deletion (after a 14-day recovery window) or recover.
 
     There is no login or OTP, so the response never says whether a number is registered; the same
-    confirmation is shown either way.
+    confirmation (and a recovery link) is shown either way.
     """
     template_name = "market/data_request.html"
     form_class = DataRequestForm
@@ -77,21 +93,60 @@ class DataRequestView(FormView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["done"] = self.request.GET.get("done", "")
+        ctx["recover_token"] = self.request.GET.get("recover", "")
+        ctx["recovered"] = self.request.GET.get("recovered", "")
+        ctx["grace_days"] = settings.ACCOUNT_DELETION_GRACE_DAYS
         return ctx
 
     def form_valid(self, form):
         phone = form.cleaned_data["phone"]
         action = form.cleaned_data["action"]
         farmer = Farmer.objects.filter(phone=phone).first()
-        if farmer:
-            if action == "stop":
+        now = timezone.now()
+        if action == "stop":
+            if farmer:
                 farmer.sms_consent = False
                 farmer.save(update_fields=["sms_consent"])
+            return redirect(reverse("market:data_request") + "?done=stop")
+
+        if action == "recover":
+            if (farmer and farmer.deletion_scheduled_for
+                    and farmer.deletion_scheduled_for > now):
+                _cancel_deletion(farmer)
+            return redirect(reverse("market:data_request") + "?done=recover")
+
+        token = secrets.token_urlsafe(32)
+        if farmer:
+            pending = (farmer.deletion_scheduled_for is not None
+                       and farmer.deletion_scheduled_for > now
+                       and farmer.deletion_token)
+            if pending:
+                token = farmer.deletion_token
             else:
-                with transaction.atomic():
-                    farmer.delete()      # cascades to crop choices and SMS logs
-                    DeletionRecord.objects.create(kind="farmer", reason="self-service", by=None)
-        return redirect(reverse("market:data_request") + "?done=" + action)
+                farmer.deletion_requested_at = now
+                farmer.deletion_scheduled_for = now + timedelta(days=settings.ACCOUNT_DELETION_GRACE_DAYS)
+                farmer.deletion_token = token
+                farmer.sms_consent_before_deletion = farmer.sms_consent
+            farmer.sms_consent = False        # no messages while deletion is pending
+            farmer.save(update_fields=[
+                "deletion_requested_at", "deletion_scheduled_for", "deletion_token",
+                "sms_consent_before_deletion", "sms_consent",
+            ])
+        return redirect(reverse("market:data_request") + "?done=delete&recover=" + token)
+
+
+def recover_account(request, token):
+    """One-click recovery link shown after a self-service deletion request."""
+    now = timezone.now()
+    farmer = (Farmer.objects.filter(deletion_token=token, deletion_scheduled_for__gt=now).first()
+              if token else None)
+    if request.method == "POST" and farmer:
+        _cancel_deletion(farmer)
+        return redirect(reverse("market:data_request") + "?recovered=1")
+    return render(request, "market/recover_account.html", {
+        "valid_link": bool(farmer),
+        "grace_days": settings.ACCOUNT_DELETION_GRACE_DAYS,
+    })
 
 
 class HowItWorksView(TemplateView):
