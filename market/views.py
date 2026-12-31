@@ -3,16 +3,17 @@ from io import StringIO
 
 from django.conf import settings
 from django.core.management import call_command
+from django.db import transaction
 from django.http import Http404, JsonResponse
-from django.shortcuts import render
-from django.urls import reverse_lazy
+from django.shortcuts import redirect, render
+from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_GET
 from django.views.generic import FormView, TemplateView
 
 from . import chatbot
 from .districts import TN_DISTRICTS
-from .forms import FarmerRegistrationForm
-from .models import TERMS_VERSION, Crop, CropSoil, Farmer, ForecastRun
+from .forms import DataRequestForm, FarmerRegistrationForm
+from .models import TERMS_VERSION, Crop, CropSoil, DeletionRecord, Farmer, ForecastRun
 from .picks import STATE_LABEL, districts_with_forecasts, picks_for
 
 
@@ -62,6 +63,35 @@ class RegisterView(FormView):
 
 class RegisteredView(TemplateView):
     template_name = "market/registered.html"
+
+
+class DataRequestView(FormView):
+    """Public self-service: stop SMS or delete a farmer account immediately, without contacting the team.
+
+    There is no login or OTP, so the response never says whether a number is registered; the same
+    confirmation is shown either way.
+    """
+    template_name = "market/data_request.html"
+    form_class = DataRequestForm
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["done"] = self.request.GET.get("done", "")
+        return ctx
+
+    def form_valid(self, form):
+        phone = form.cleaned_data["phone"]
+        action = form.cleaned_data["action"]
+        farmer = Farmer.objects.filter(phone=phone).first()
+        if farmer:
+            if action == "stop":
+                farmer.sms_consent = False
+                farmer.save(update_fields=["sms_consent"])
+            else:
+                with transaction.atomic():
+                    farmer.delete()      # cascades to crop choices and SMS logs
+                    DeletionRecord.objects.create(kind="farmer", reason="self-service", by=None)
+        return redirect(reverse("market:data_request") + "?done=" + action)
 
 
 class HowItWorksView(TemplateView):

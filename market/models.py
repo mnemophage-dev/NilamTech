@@ -140,7 +140,7 @@ phone_validator = RegexValidator(r"^\+[1-9]\d{7,14}$", "Enter a valid phone numb
 
 
 # Bump this whenever market/templates/market/_terms_body.html changes in a way farmers must re-accept.
-TERMS_VERSION = "2026-12-v2"
+TERMS_VERSION = "2026-12-v3"
 
 
 class Farmer(models.Model):
@@ -241,7 +241,7 @@ class DeletionRecord(models.Model):
     """Proof that a deletion happened. Never holds personal details."""
     kind = models.CharField(max_length=10)
     reason = models.CharField(max_length=30)
-    by = models.ForeignKey("auth.User", on_delete=models.PROTECT)
+    by = models.ForeignKey("auth.User", on_delete=models.PROTECT, null=True, blank=True)
     at = models.DateTimeField(auto_now_add=True)
 
 

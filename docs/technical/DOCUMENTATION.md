@@ -90,7 +90,7 @@ match it or re-run `python setup_all.py` so the `nilamtech` role and database ar
 Open <http://127.0.0.1:8000/>. Admins sign in at <http://127.0.0.1:8000/staff/login/> with email, password and
 an authenticator code (any browser works); Owners can then open the Django database admin at
 <http://127.0.0.1:8000/admin/>. Accounts, invites, roles, data storage and deletion are documented in
-[docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md).
+[docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md).
 
 ---
 
@@ -220,9 +220,9 @@ and only appears in forecast and recommendation rows.
 | `StaffProfile` | one admin's role and second factor | links `auth.User` to role (`owner` or `data`), TOTP authenticator secret, last used code step, failed attempts, lock time. Deleted when the admin is removed |
 | `AdminInvite` | one admin invitation | email, role, SHA-256 hash of the single-use code, creator, 48-hour expiry, used time. Unused expired invites are purged; email is cleared on use |
 | `PendingBatch` | one cleaned crop-data upload/manual row waiting for a decision | source name, cleaned rows, dropped-row counts, status, submitter and reviewer with timestamps. Contains crop data only, never personal data |
-| `DeletionRecord` | proof that a farmer or admin deletion was carried out | kind (`farmer` / `admin`), reason, admin, time. No personal details |
+| `DeletionRecord` | proof that a farmer or admin deletion was carried out | kind (`farmer` / `admin`), reason, admin (empty for self-service), time. No personal details |
 
-Full data inventory, retention periods, admin roles and deletion procedures: [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md).
+Full data inventory, retention periods, admin roles and deletion procedures: [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md).
 
 **Why sowing windows and soils are separate tables:** one crop has several seasons and several soils, so a
 single column could not hold them cleanly. Separate tables can also be edited row by row in `/admin/` (open a
@@ -482,6 +482,7 @@ The arrival (tonnage) forecast is stored but not yet used in the recommendation.
 | `/how-it-works/` | `HowItWorksView` | `how_it_works.html` |
 | `/register/` | `RegisterView` | `register.html` |
 | `/registered/` | `RegisteredView` | `registered.html` |
+| `/account/` | `DataRequestView` | `data_request.html` — public self-service: stop SMS or delete account and data immediately (phone + action + confirmation; no login/OTP; uniform confirmation) |
 | `/terms/` | `TermsView` | `terms.html` |
 | `/credits/` | `CreditsView` | `credits.html` (standalone, no site header or footer) |
 | `/assistant/` | `AssistantView` | `assistant.html` — rule-based helper (GET `?q=` works without JS; POST also answers the chat widget as JSON) |
@@ -599,14 +600,15 @@ python manage.py send_alerts               # really sends (needs Twilio keys in 
   speaker.
 - **Scheduling:** run the monthly routine from cron (Linux/macOS) or Task Scheduler (Windows):
   `import_market_data` (with the new CSV) -> `run_forecasts` -> `send_alerts`.
-- **Unsubscribe / deletion:** there is no self-service link yet. An Owner can handle a verified request at
-  `/staff/farmers/`: **Stop SMS** turns off `sms_consent` and keeps the account, or **Delete all data** removes
-  the farmer, crop choices and SMS logs and leaves a no-PII `DeletionRecord`. A farmer can also be deactivated in
-  `/admin/` (deleting in Django admin is disabled on purpose). See section 15 and
-  [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md).
+- **Unsubscribe / deletion:** farmers can use `/account/` themselves: **Stop SMS** turns off `sms_consent` and
+  keeps the account, or **Delete my account and all data** removes the farmer, crop choices and SMS logs and
+  leaves a no-PII `DeletionRecord`. There is no login or OTP, so the page shows the same confirmation whether or
+  not the number is registered. An Owner can also handle a request at `/staff/farmers/`. A farmer can be
+  deactivated in `/admin/` (deleting in Django admin is disabled on purpose). See section 15 and
+  [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md).
 - **Retention:** message records (`SMSLog`) are kept for **50 days** after sending (`SMS_RETENTION_DAYS` in
   `nilamtech/settings.py`) and then removed by the daily `python manage.py purge_expired_data` command. Twilio's
-  own logs and hosting backups are separate copies; see [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md) for
+  own logs and hosting backups are separate copies; see [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md) for
   handling them. Schedule the purge daily alongside the monthly pipeline.
 
 ---
@@ -825,7 +827,7 @@ icon).
 ## 13. Admin accounts, staff area and the Django admin
 
 There is no public admin sign-up. **The single source of truth for accounts, data storage and deletion is
-[docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md).** In short:
+[docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md).** In short:
 
 1. **First Owner:** run `python manage.py create_first_admin` on the server once (email, password, authenticator
    setup key). `--recover` resets a locked-out Owner from the server.
@@ -838,9 +840,10 @@ There is no public admin sign-up. **The single source of truth for accounts, dat
 4. **Removing an admin:** Owner at `/staff/admins/` (confirmation required; self-removal and removing the last
    Owner are blocked). The account is disabled and anonymised, the staff profile is deleted and a no-PII
    `DeletionRecord` is written.
-5. **Farmer requests:** Owner at `/staff/farmers/` verifies the request and either stops SMS or deletes the farmer
-   and all their SMS logs, leaving a no-PII `DeletionRecord`. Deleting a farmer in Django admin is disabled so
-   every deletion goes through this page.
+5. **Farmer requests:** farmers can stop SMS or delete their account and all their SMS logs themselves at
+   `/account/`, leaving a no-PII `DeletionRecord`; an Owner can also do the same at `/staff/farmers/` after
+   verifying the request. Deleting a farmer in Django admin is disabled so every deletion goes through one of
+   these pages and is recorded.
    **Online dashboard and message history:** `/staff/` is the dashboard after sign-in: latest forecast run, number
    of forecastable crops, pending crop-data batches, and for Owners also farmer counts and SMS totals/last send
    (empty database shows "Not run yet" and `0`s). Owners can open `/staff/messages/` for the last 50 days of SMS
@@ -859,7 +862,7 @@ bound to that user). Legacy `createsuperuser` accounts have no `StaffProfile`/MF
 
 - **Farmers**: search by name, phone or village; filter by language, district, soil, irrigation;
   tick/untick `is_active`. `terms_accepted_at` and `terms_version` are read-only. Deletion is disabled here on
-  purpose; use `/staff/farmers/` so the deletion is recorded.
+  purpose; use `/account/` or `/staff/farmers/` so the deletion is recorded.
 - **Market records**: view, add or edit prices by hand (prefer `/staff/data/` for uploaded data so cleaning and
   approval are recorded).
 - **Forecast runs / Forecasts / Recommendations**: inspect any run, including which crops were
@@ -903,7 +906,7 @@ Render deployment section (17).
 | `clean_data.py`: "No growth-days entry for ..." | Add the crop to `growth_data.py` (section 6.4) |
 | Changed CSS/JS but nothing changes | Hard refresh (Ctrl+Shift+R). In production run `collectstatic` |
 | Fonts look different | Google Fonts could not load (offline or blocked); the fallback font is used. Self-host (12.3) |
-| "This number is already registered." | The phone number is unique per farmer. Update the old farmer record in `/admin/`, or remove it through `/staff/farmers/` (deletion is disabled in `/admin/` so it is recorded) |
+| "This number is already registered." | The phone number is unique per farmer. Update the old farmer record in `/admin/`, or remove it through `/account/` or `/staff/farmers/` (deletion is disabled in `/admin/` so it is recorded) |
 | `DisallowedHost` / 400 error on Render | Add the domain to `DJANGO_ALLOWED_HOSTS` in Render's environment variables (Render's `RENDER_EXTERNAL_URL` is added automatically) |
 | CSRF error on HTTPS | Add `https://nilamtech.onrender.com` (and any custom domain) to `DJANGO_CSRF_TRUSTED_ORIGINS` |
 | Render build: `Set DJANGO_SECRET_KEY` | Add `DJANGO_SECRET_KEY` to the Render service's environment variables, then redeploy |
@@ -926,11 +929,11 @@ Render deployment section (17).
 
 Be upfront about these in the demo.
 
-1. **No self-service unsubscribe yet.** The terms and assistant tell farmers to contact the team; an Owner can
-   stop SMS or delete a verified farmer at `/staff/farmers/`. Build a one-click opt-out link or SMS "STOP" handling
-   (Twilio supports STOP keywords on its own numbers).
-2. **No phone verification (OTP).** Anyone can register any number, which could text strangers.
-   Add an OTP step before going public.
+1. **No SMS "STOP" handling.** Farmers can stop SMS or delete their account themselves at `/account/` (and an
+   Owner can at `/staff/farmers/`), but there is no one-click link in the message or Twilio STOP keyword handling.
+   Twilio supports STOP keywords on its own numbers.
+2. **No phone verification (OTP).** Anyone can register any number, which could text strangers, and anyone who
+   knows a registered number can stop or delete it through `/account/`. Add an OTP step before going public.
 3. **Terms are a draft** and need legal review. The statements "we do not sell your mobile number"
    and the data-use paragraph must match what you really do.
 4. **Details to replace when available:** there is no public phone number or email listed yet; add real
@@ -952,7 +955,7 @@ Be upfront about these in the demo.
    deployment path. The app sets secure cookie/HTTPS/HSTS flags when debug is off, and staff sign-in needs 30
    idle-minute sessions and 50-day message retention enforced by running `purge_expired_data` daily - locally by
    Task Scheduler/cron, on Render via a Render Cron Job or external scheduler hitting the endpoint in section 17
-   (see [docs/DATA_AND_ACCOUNTS.md](DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
+   (see [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
    deletion/retention process. The monthly pipeline (`run_forecasts`, `send_alerts`) needs numpy/statsmodels/twilio
    and is meant to run from a PC or CI, not from the Render web service.
 10. **Website pages are English only.** Only SMS and the assistant are bilingual: the assistant replies in
@@ -1003,7 +1006,8 @@ and approve the cleaned batch) -> `import_market_data` -> `run_forecasts` -> `se
 and expired sessions).
 
 **Admin sign-in:** `/staff/login/` (email + password + authenticator code, any browser). Invites and removals:
-`/staff/admins/`. Crop-data review: `/staff/data/`. Farmer stop-SMS/deletion requests: `/staff/farmers/`.
+`/staff/admins/`. Crop-data review: `/staff/data/`. Farmer stop-SMS/deletion: self-service at `/account/` or an
+Owner at `/staff/farmers/`.
 
 **Start fresh:** `reset_market_data` -> `clean_data.py` -> `import_market_data` -> `run_forecasts`.
 ---

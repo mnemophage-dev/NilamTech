@@ -94,7 +94,9 @@ class RuleEngineTests(ChatbotFixtureMixin, TestCase):
             self.assertEqual(r["intent"], "privacy", question)
             self.assertIn("50 days", r["reply"])
             self.assertIn("verify", r["reply"])
+            self.assertIn("/account/", r["reply"])        # self-service form
             self.assertNotIn("/staff/", r["reply"])       # no admin links exposed to the public
+            self.assertIn("/account/", [link["url"] for link in r["links"]])
 
         r = chatbot.answer("Thanks!")
         self.assertEqual(r["intent"], "thanks")
@@ -214,7 +216,7 @@ class AssistantViewTests(ChatbotFixtureMixin, TestCase):
         self.assertContains(r, "fixed rules")
 
     def test_every_public_page_has_the_chat_widget(self):
-        for url in ("/", "/how-it-works/", "/register/", "/terms/", "/assistant/"):
+        for url in ("/", "/how-it-works/", "/register/", "/account/", "/terms/", "/assistant/"):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)
             self.assertContains(r, "data-chat-form", msg_prefix=url)

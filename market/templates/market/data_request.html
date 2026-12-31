@@ -1,0 +1,54 @@
+{% extends "market/base.html" %}
+{% block title %}Stop messages or delete your data - NilamTech{% endblock %}
+{% block content %}
+<div class="page-banner"><div class="container">
+  <p class="crumbs"><a href="{% url 'market:home' %}">Home</a> / Stop SMS or delete data</p>
+  <h1>Stop messages or delete your data</h1>
+  <p>Use this form to stop SMS alerts or delete your account and data. You do not need to contact the NilamTech team.</p>
+</div></div>
+
+<section class="section"><div class="container">
+  {% if done == "stop" %}
+  <div class="callout callout--green" role="status"><p><strong>Done.</strong> If that number is registered, SMS alerts have been stopped. The account and land details are kept.</p></div>
+  {% elif done == "delete" %}
+  <div class="callout callout--green" role="status"><p><strong>Done.</strong> If that number is registered, the account, crop choices and SMS message logs have been deleted.</p></div>
+  {% endif %}
+
+  <form method="post" class="card dataform" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="error-summary" role="alert"><p>Some details need fixing. Please check the form and try again.</p></div>
+    {% endif %}
+    {{ form.non_field_errors }}
+
+    <div class="field{% if form.phone.errors %} has-error{% endif %}">
+      <label for="{{ form.phone.id_for_label }}">{{ form.phone.label }}</label>
+      {{ form.phone }}
+      <div class="help">{{ form.phone.help_text }}</div>
+      {% for e in form.phone.errors %}<div class="error" role="alert">{{ e }}</div>{% endfor %}
+    </div>
+
+    <fieldset class="field">
+      <legend>{{ form.action.label }}</legend>
+      {% for choice in form.action %}
+      <label class="agree" for="{{ choice.id_for_label }}">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label>
+      {% endfor %}
+      {% for e in form.action.errors %}<div class="error" role="alert">{{ e }}</div>{% endfor %}
+    </fieldset>
+
+    <label class="agree{% if form.confirm.errors %} has-error{% endif %}" for="{{ form.confirm.id_for_label }}">
+      {{ form.confirm }} <span>{{ form.confirm.label }}</span>
+    </label>
+    {% for e in form.confirm.errors %}<div class="error" role="alert">{{ e }}</div>{% endfor %}
+
+    <button class="btn" type="submit">Apply</button>
+  </form>
+
+  <div class="callout">
+    <p><strong>What happens:</strong> the action is immediate. <em>Delete my account and all data</em> removes your farmer record, crop choices and all SMS logs from the live database. A deletion record is kept with the date and action only &mdash; no name or phone number. SMS logs not already deleted are removed automatically after 50 days.</p>
+    <p><strong>No login or OTP:</strong> we cannot verify who owns a number without an OTP, so anyone who knows the registered number can use this form. We never show whether a number is registered. Never send passwords or OTPs to anyone.</p>
+  </div>
+
+  <p><a href="{% url 'market:terms' %}">Read the terms and disclaimers</a></p>
+</div></section>
+{% endblock %}

@@ -190,13 +190,14 @@ MESSAGES = {
               "பதிவு செய்த மொபைல் எண்ணைக் குறிப்பிடுங்கள்; கடவுச்சொல் அல்லது OTP அனுப்ப வேண்டாம்.",
     },
     "privacy": {
-        "en": "To stop SMS or delete your data, contact the NilamTech team. Tell us your "
-              "registered mobile number so we can verify the request. An Owner can stop SMS or delete your "
-              "account and data; SMS logs are removed after 50 days. A deletion record keeps only the date, "
-              "action and admin.",
-        "ta": "SMS நிறுத்த அல்லது உங்கள் தரவை நீக்க, நிலம்டெக் குழுவைத் தொடர்பு கொள்ளவும். சரிபார்ப்புக்கு "
-              "பதிவு செய்த மொபைல் எண்ணைக் கூறவும். SMS பதிவுகள் 50 "
-              "நாட்களுக்குப் பிறகு நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் தேதி, செயல், நிர்வாகி மட்டுமே இருக்கும்.",
+        "en": "Use the form at /account/ on this website to stop SMS or delete your account and data. "
+              "Enter your registered mobile number and tick the confirmation box; you do not need to contact "
+              "the team. There is no OTP, so we cannot verify ownership and anyone with the number can use it. "
+              "SMS logs are removed after 50 days. A deletion record keeps only the date and action.",
+        "ta": "SMS நிறுத்த அல்லது கணக்கு மற்றும் தரவை நீக்க, இந்த இணையதளத்தில் /account/ படிவத்தைப் பயன்படுத்தவும். "
+              "பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு உறுதிப்படுத்தல் பெட்டியைத் தேர்ந்தெடுக்கவும்; குழுவைத் தொடர்பு "
+              "கொள்ள வேண்டாம். OTP இல்லாததால் உரிமையைச் சரிபார்க்க முடியாது. SMS பதிவுகள் 50 நாட்களுக்குப் பிறகு "
+              "நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் தேதியும் செயலும் மட்டுமே இருக்கும்.",
     },
     "contact": {
         "en": "This website does not list a phone number or email yet. This assistant is automated and cannot "
@@ -445,7 +446,8 @@ def answer(question: str):
         return _result(_msg("privacy", lang), "privacy",
                        suggestions=["How do I get SMS alerts?", "How does NilamTech work?",
                                     "What crops do you cover?"],
-                       links=[("Terms and disclaimers", "/terms/"), ("How it works", "/how-it-works/")],
+                       links=[("Stop SMS or delete your data", "/account/"),
+                              ("Terms and disclaimers", "/terms/")],
                        lang=lang)
 
     if _has(text, "contact", "email", "helpline", "support", "தொடர்பு") or "talk to" in text \

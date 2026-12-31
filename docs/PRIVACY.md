@@ -19,11 +19,15 @@ Authorised NilamTech team members. Outside companies help run the website, store
 - Your registration details are kept until you ask us to delete them.
 - Our records of messages sent to you are due for removal after 50 days.
 - The messaging company and backup copies may keep information longer.
-- After deletion, we keep a note of the date, action and team member, without your name or number.
+- After deletion, we keep a note of the date and action, without your name or number.
 
 ## Your choices
 
-You can ask us to stop messages but keep your registration, or to delete your details. Contact the NilamTech
-team from, or with, your registered number. We will confirm the request is yours before acting.
+You can stop messages but keep your registration, or delete your details, yourself on the website at
+`/account/` (the **Stop SMS or delete your data** page). Enter your registered mobile number, choose the action
+and tick the confirmation box. It happens immediately; you do not need to contact the NilamTech team.
+
+There is no login or OTP on that form, so anyone who knows your registered number can use it. The page never
+shows whether a number is registered.
 
 We will never ask you for an OTP or password.

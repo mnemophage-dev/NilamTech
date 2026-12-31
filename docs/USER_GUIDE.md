@@ -29,4 +29,7 @@ last 12 months.
 
 **Can the price be guaranteed?** No. It is an estimate based on past prices.
 
-**How do I change my details or stop messages?** Contact the NilamTech team with your registered mobile number.
+**How do I stop messages or delete my data?** Open the **Stop SMS or delete your data** page on the website
+(`/account/`). Enter your registered mobile number, choose **Stop SMS alerts** or **Delete my account and all
+data**, tick the confirmation box and press **Apply**. It happens immediately; you do not need to contact the
+NilamTech team. To change your details, contact the team with your registered mobile number.

@@ -18,6 +18,7 @@ urlpatterns = [
     path("how-it-works/", views.HowItWorksView.as_view(), name="how_it_works"),
     path("register/", views.RegisterView.as_view(), name="register"),
     path("registered/", views.RegisteredView.as_view(), name="registered"),
+    path("account/", views.DataRequestView.as_view(), name="data_request"),
     path("terms/", views.TermsView.as_view(), name="terms"),
     path("credits/", views.CreditsView.as_view(), name="credits"),
     path("assistant/", views.AssistantView.as_view(), name="assistant"),

@@ -7,7 +7,7 @@ from market.tests.utils import make_staff, signed_in_client
 
 class DisplayOptionsTests(TestCase):
     def test_every_public_page_has_display_option_controls(self):
-        for url in ("/", "/how-it-works/", "/register/", "/terms/", "/assistant/"):
+        for url in ("/", "/how-it-works/", "/register/", "/account/", "/terms/", "/assistant/"):
             r = self.client.get(url)
             self.assertEqual(r.status_code, 200, url)
             self.assertContains(r, 'aria-label="Display options"', msg_prefix=url)

@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from market.models import AdminInvite, DeletionRecord, Farmer, ForecastRun, SMSLog
+from market.models import AdminInvite, Crop, DeletionRecord, Farmer, ForecastRun, SMSLog
 from market.tests.utils import make_staff, signed_in_client
 
 
@@ -55,6 +55,69 @@ class FarmerRequestTests(TestCase):
         r = c.post("/staff/farmers/", {"phone": "98765 43210", "action": "delete", "confirm": "yes"})
         self.assertEqual(r.status_code, 403)
         self.assertTrue(Farmer.objects.exists())
+
+
+class SelfServiceDataRequestTests(TestCase):
+    def setUp(self):
+        self.farmer = Farmer.objects.create(name="Ravi Kumar", phone="+919876543210", sms_consent=True)
+        self.crop = Crop.objects.create(name="Ragi(Finger Millet)", display_name="Ragi",
+                                        avg_growth_days=110, is_forecastable=True)
+        self.farmer.crops_of_interest.add(self.crop)
+        self.run = ForecastRun.objects.create(data_through=date(2026, 1, 1), horizon_months=12)
+        self.log = SMSLog.objects.create(farmer=self.farmer, run=self.run, body="Plant ragi.", status="sent")
+
+    def test_page_is_public_and_explains_self_service(self):
+        r = self.client.get("/account/")
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Stop messages or delete your data")
+        self.assertContains(r, "You do not need to contact the NilamTech team")
+        self.assertContains(r, 'name="phone"')
+        self.assertContains(r, 'name="action"')
+        self.assertContains(r, 'name="confirm"')
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+
+    def test_stop_sms_keeps_the_account(self):
+        r = self.client.post("/account/",
+                             {"phone": "98765 43210", "action": "stop", "confirm": "on"}, follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "SMS alerts have been stopped")
+        self.farmer.refresh_from_db()
+        self.assertFalse(self.farmer.sms_consent)
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertTrue(SMSLog.objects.filter(pk=self.log.pk).exists())
+        self.assertFalse(DeletionRecord.objects.filter(kind="farmer").exists())
+
+    def test_delete_removes_farmer_and_messages_and_records_audit_without_pii(self):
+        r = self.client.post("/account/",
+                             {"phone": "+91 98765 43210", "action": "delete", "confirm": "on"}, follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "have been deleted")
+        self.assertFalse(Farmer.objects.exists())
+        self.assertFalse(SMSLog.objects.exists())
+        self.assertTrue(Crop.objects.filter(pk=self.crop.pk).exists())
+        record = DeletionRecord.objects.get(kind="farmer")
+        self.assertEqual((record.reason, record.by), ("self-service", None))
+        text = " ".join(str(v) for v in DeletionRecord.objects.values().get(pk=record.pk).values())
+        self.assertNotIn("9876543210", text)
+        self.assertNotIn("Ravi", text)
+
+    def test_invalid_input_and_missing_confirmation_change_nothing(self):
+        r = self.client.post("/account/", {"phone": "98765 43210", "action": "delete"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Tick the confirmation box")
+        self.assertTrue(Farmer.objects.exists())
+        r = self.client.post("/account/", {"phone": "12345", "action": "delete", "confirm": "on"})
+        self.assertContains(r, "Enter a valid mobile number")
+        self.assertTrue(Farmer.objects.exists())
+
+    def test_unknown_number_gets_the_same_confirmation_and_changes_nothing(self):
+        r = self.client.post("/account/",
+                             {"phone": "90000 00000", "action": "delete", "confirm": "on"}, follow=True)
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "If that number is registered")
+        self.assertTrue(Farmer.objects.filter(pk=self.farmer.pk).exists())
+        self.assertTrue(SMSLog.objects.exists())
+        self.assertFalse(DeletionRecord.objects.exists())
 
 
 class RetentionTests(TestCase):

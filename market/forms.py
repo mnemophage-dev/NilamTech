@@ -12,6 +12,17 @@ from .models import TERMS_VERSION, Crop, Farmer
 PHONE_PATTERN = r"^\s*(\+?91|0)?[\s-]?[6-9]\d{4}[\s-]?\d{5}\s*$"
 
 
+def normalise_phone(raw):
+    """Return an Indian mobile number as +91XXXXXXXXXX, or None if it does not look valid."""
+    raw = re.sub(r"[\s\-()]", "", raw or "")
+    match = re.fullmatch(r"(?:\+?91|0)?([6-9]\d{9})", raw)
+    if match:
+        return "+91" + match.group(1)
+    if re.fullmatch(r"\+[1-9]\d{7,14}", raw):
+        return raw
+    return None
+
+
 class FarmerRegistrationForm(forms.ModelForm):
     """One form, shown to the farmer in three steps (see STEPS)."""
 
@@ -84,12 +95,10 @@ class FarmerRegistrationForm(forms.ModelForm):
         pass      # never reveal whether a number is registered; the view ignores repeats
 
     def clean_phone(self):
-        raw = re.sub(r"[\s\-()]", "", self.cleaned_data["phone"])
-        if re.fullmatch(r"(?:\+?91|0)?([6-9]\d{9})", raw):       # Indian mobile -> E.164
-            return "+91" + re.fullmatch(r"(?:\+?91|0)?([6-9]\d{9})", raw).group(1)
-        if re.fullmatch(r"\+[1-9]\d{7,14}", raw):
-            return raw
-        raise forms.ValidationError("Enter a valid mobile number, e.g. 98765 43210")
+        phone = normalise_phone(self.cleaned_data["phone"])
+        if not phone:
+            raise forms.ValidationError("Enter a valid mobile number, e.g. 98765 43210")
+        return phone
 
     def save(self, commit=True):
         farmer = super().save(commit=False)
@@ -109,3 +118,39 @@ class FarmerRegistrationForm(forms.ModelForm):
             if any(self.errors.get(f) for f in s["fields"]):
                 return i
         return 0
+
+
+class DataRequestForm(forms.Form):
+    """Public self-service form to stop SMS alerts or delete a farmer account."""
+
+    ACTION_CHOICES = [
+        ("stop", "Stop SMS alerts (keep my account and land details)"),
+        ("delete", "Delete my account and all data (account, crop choices and SMS logs)"),
+    ]
+
+    phone = forms.CharField(
+        label="Registered mobile number",
+        help_text="Use the mobile number you registered with.",
+        widget=forms.TextInput(attrs={
+            "placeholder": "98765 43210", "inputmode": "tel", "autocomplete": "tel",
+            "pattern": PHONE_PATTERN, "title": "A 10-digit Indian mobile number, e.g. 98765 43210"}),
+        error_messages={"required": "Enter your registered mobile number."},
+    )
+    action = forms.ChoiceField(
+        label="What would you like to do?",
+        choices=ACTION_CHOICES,
+        initial="stop",
+        widget=forms.RadioSelect,
+        error_messages={"required": "Choose Stop SMS or Delete all data."},
+    )
+    confirm = forms.BooleanField(
+        required=True,
+        label="I am the owner of this mobile number and I understand this action takes effect immediately.",
+        error_messages={"required": "Tick the confirmation box to continue."},
+    )
+
+    def clean_phone(self):
+        phone = normalise_phone(self.cleaned_data["phone"])
+        if not phone:
+            raise forms.ValidationError("Enter a valid mobile number, e.g. 98765 43210")
+        return phone

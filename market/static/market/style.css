@@ -345,8 +345,16 @@ html:not(.js) [data-next], html:not(.js) [data-prev] { display: none; }
 .staffnav__out { margin: 0; }
 .btn--sm { padding: .35rem .8rem; font-size: .8rem; }
 .staff-alt { margin-top: 1rem; }
-.staffform { max-width: 640px; }
-.staffform .field { margin-bottom: .9rem; }
+.staffform, .dataform { max-width: 640px; }
+.dataform { padding: 1.4rem; margin-bottom: 1.4rem; }
+.staffform .field, .dataform .field { margin-bottom: .9rem; }
+.dataform .field input[type=text], .dataform .field input[type=tel] {
+  font: 1rem var(--font-body); padding: .62rem .75rem; border: 1px solid var(--field-border); border-radius: 2px;
+  background: var(--field-bg); color: var(--ink); width: 100%;
+}
+.dataform .field input:focus { border-color: var(--link); outline: 2px solid var(--saffron); outline-offset: 1px; }
+.dataform .field.has-error input { border-color: var(--danger); }
+.dataform fieldset.field { margin-bottom: .9rem; }
 .staffform input[type=email], .staffform input[type=password], .staffform input[type=text], .staffform input[type=tel],
 .staffform input[type=number], .staffform input[type=month], .staffform input[type=file], .staffform select {
   font: 1rem var(--font-body); padding: .6rem .72rem; border: 1px solid var(--field-border); border-radius: 2px;

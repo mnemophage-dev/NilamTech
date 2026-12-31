@@ -79,7 +79,23 @@ HTTPS-only, HTTP requests redirect to HTTPS and HSTS is on. **Never run producti
 
 ## 4. Changing or deleting a farmer (user request)
 
-Only an Owner can do this, at `/staff/farmers/`.
+### Self-service on the public website
+
+Farmers can stop SMS or delete their own account at `/account/` (no login, no team contact):
+
+1. Enter the registered mobile number (10 digits are enough; `+91` is ignored).
+2. Choose **Stop SMS alerts** (sets `sms_consent = false`; the account and land details stay) or
+   **Delete my account and all data** (deletes the farmer row, crop choices and all SMS logs immediately).
+3. Tick the confirmation box and apply.
+
+The action happens immediately. Because there is no login or OTP, the page never reveals whether a number is
+registered — it shows the same confirmation either way. This also means anyone who knows a registered number
+can stop or delete that account; record this limitation in any privacy review. A self-service deletion leaves
+one `DeletionRecord` row (kind `farmer`, reason `self-service`, by empty, time) with no personal details.
+
+### Staff override
+
+An Owner can also do this at `/staff/farmers/` (for example when a farmer contacts the team directly):
 
 1. Confirm the request really comes from the owner of the number — for example, call the number back. Never
    act on an email or SMS forwarding alone.
@@ -89,12 +105,12 @@ Only an Owner can do this, at `/staff/farmers/`.
    - **Delete all data** — deletes the farmer row, their crop choices and all their SMS logs immediately.
 4. Tick the confirmation box and apply.
 
-What remains after "Delete all data": one `DeletionRecord` row (kind `farmer`, reason, admin id, time — no
-personal details) and non-personal market/forecast data. Nothing else in the live database identifies that
-farmer.
+What remains after a staff "Delete all data": one `DeletionRecord` row (kind `farmer`, reason `user request`,
+admin id, time — no personal details) and non-personal market/forecast data. Nothing else in the live database
+identifies that farmer.
 
-Deleting a farmer in Django admin is disabled on purpose so every deletion goes through this page and leaves
-a record.
+Deleting a farmer in Django admin is disabled on purpose so every deletion goes through one of these pages and
+leaves a record.
 
 ## 5. Removing an admin
 
