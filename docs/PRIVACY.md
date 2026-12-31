@@ -25,16 +25,27 @@ Authorised NilamTech team members. Outside companies help run the website, store
 
 ## Your choices
 
-You can stop messages but keep your registration, or delete your details, yourself on the website at
-`/account/` (the **Stop SMS or delete your data** page). Enter your registered mobile number, choose the action
-and tick the confirmation box. You do not need to contact the NilamTech team.
+You can change your details, stop messages but keep your registration, or delete your details, yourself on the
+website:
 
-Stopping SMS is immediate. Requesting deletion stops SMS immediately and erases your details after **14 days**.
-During those 14 days you can recover your account: use the recovery link shown after you apply, or choose
-**Cancel a pending deletion** on the same page with your registered number. After 14 days the deletion is
-carried out and your details are removed from the live database.
+- **Edit your details:** open `/account/edit/`, enter your registered mobile number and confirm the 6-digit code
+  we text you. You can edit your name, language, district, village, land, soil, water source, crops and SMS
+  choice; your mobile number stays the same.
+- **Stop SMS or delete your account:** open `/account/` (the **Stop SMS or delete your data** page), enter your
+  registered mobile number, choose the action and tick the confirmation box, then enter the 6-digit code we text
+  you. You can also reply **STOP** to any message from us.
 
-There is no login or OTP on that form, so anyone who knows your registered number can use it. The page never
-shows whether a number is registered.
+We send a 6-digit code by SMS to check that the number belongs to you before we act. Each code is valid for
+10 minutes and can be used once. We store only a keyed hash of the code, not the code itself, and delete expired
+codes automatically. The website never shows whether a number is registered.
 
-We will never ask you for an OTP or password.
+Stopping SMS is immediate after you confirm the code. Requesting deletion stops SMS immediately and erases your
+details after **14 days**. During those 14 days you can recover your account: use the recovery link shown after
+you apply, or choose **Cancel a pending deletion** on the same page with your registered number. After 14 days
+the deletion is carried out and your details are removed from the live database.
+
+We also store a short-lived count of requests from your internet address and phone number to block abuse (for
+example, too many code requests). Those counters are deleted within a day.
+
+Never share your code with anyone. The NilamTech team will never ask you for it, and we will never ask for a
+password (farmers do not have passwords).

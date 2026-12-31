@@ -18,7 +18,7 @@ delete it on a verified request.
 | Web-server logs | Request paths, status codes and IP addresses. Do not enable logging of request bodies or form data. |
 
 No farmer data is written to files in the project folder (`data/` holds market prices only) and no farmer
-passwords exist because farmers do not have logins on this site yet.
+passwords exist because farmers sign in to self-service actions with a one-time SMS code, not a password.
 
 ## 2. Data inventory and retention
 
@@ -26,6 +26,8 @@ passwords exist because farmers do not have logins on this site yet.
 |---|---|---|---|
 | Farmer details | `farmer` (+ `farmer_crops_of_interest` join table) | name, phone, language, district, village, land area/unit, soil, irrigation, crop choices, SMS consent, terms version and time, active flag, registered time; while a deletion is pending also request/scheduled times, recovery token and previous SMS consent | Self-service deletion request, erased **14 days** later unless recovered on `/account/`; staff deletion is immediate. "Stop SMS" only turns off `sms_consent` and keeps the account. |
 | SMS / message records | `smslog` | farmer link, forecast-run link, message body, Twilio id, status, error, sent time | **50 days after sending** (automatic purge), or immediately when the farmer is deleted or `reset_market_data` wipes market data. |
+| Phone verification codes | `phoneverification` | phone number, purpose (`register` / `account` / `edit`), action (stop/delete/recover), HMAC-SHA256 hash of the 6-digit code, created/expiry/used times, attempt count | Codes expire after **10 minutes** and can be used once (5 attempts maximum). Expired rows are removed by `purge_expired_data`; unused rows are invalidated (marked used) when a new code is requested. No plain code is stored. |
+| Rate-limit counters | `ratelimitbucket` | hashed/opaque key built from scope + client IP (or phone), window start, request count | Fixed-window counters for public forms, OTP screens, assistant, staff sign-in and Twilio webhooks. Buckets older than **1 day** are removed by `purge_expired_data`. |
 | Admin login account | `auth_user` | email as username, password hash (never plain text), staff/superuser flags, last login | Admin removal, then anonymised (see section 5). |
 | Admin security profile | `staffprofile` | role (`owner` / `data`), TOTP authenticator secret, last used code step, failure count, lock time | Deleted when the admin is removed. The TOTP secret must be stored so codes can be checked; it is not encrypted, so database access must be restricted. |
 | Admin invites | `admininvite` | email, role, SHA-256 hash of invite code, creator, expiry, used time | Unused invites are deleted when they expire (48 hours). Used invites stay as an audit row with the email cleared and only the code hash kept. |
@@ -61,6 +63,10 @@ There is no public admin sign-up.
 4. **Sign in from any computer or phone browser** at `/staff/login/` with email + password + current
    authenticator code. No device is pre-trusted; the authenticator app is the second factor.
    - Five wrong tries lock that account for 15 minutes.
+   - Sign-in and password-reset requests are also rate-limited per IP (default 20 per 15 minutes).
+   - **Forgot password:** at `/staff/forgot/` an admin enters their email, a current authenticator code and a new
+     password. The code is single-use (the same time-step cannot be replayed), and the password must pass Django's
+     validators. `create_first_admin --recover` remains the server-side fallback for a locked-out Owner.
    - Sessions end after **30 idle minutes**; every request resets the idle timer.
    - Sign out is a POST form (button in the staff header).
 5. **Django admin (`/admin/`)** is an Owner-only tool behind the same staff sign-in. `/admin/login/` redirects to
@@ -82,26 +88,39 @@ HTTPS-only, HTTP requests redirect to HTTPS and HSTS is on. **Never run producti
 
 ### Self-service on the public website
 
-Farmers can stop SMS, request deletion or cancel a pending deletion at `/account/` (no login, no team contact):
+Farmers can stop SMS, request deletion or cancel a pending deletion at `/account/` (no login and no team
+contact), and edit their own details at `/account/edit/`. Every action requires a 6-digit SMS code sent to the
+registered number first:
 
 1. Enter the registered mobile number (10 digits are enough; `+91` is ignored).
 2. Choose one action:
-   - **Stop SMS alerts** — sets `sms_consent = false`; the account and land details stay. Immediate.
-   - **Delete my account and all data** — stops SMS immediately and schedules deletion **14 days** later
+   - **Stop SMS alerts** – sets `sms_consent = false`; the account and land details stay. Immediate after the
+     code is confirmed.
+   - **Delete my account and all data** – stops SMS immediately and schedules deletion **14 days** later
      (`deletion_scheduled_for`, `deletion_requested_at`, a random `deletion_token`, and the previous SMS consent
      so recovery can restore it). The farmer row, crop choices and SMS logs stay in the live database during
      the grace period; `purge_expired_data` erases them once the 14 days are over.
-   - **Cancel a pending deletion** — within the 14 days, clears the pending deletion fields and restores the
+   - **Cancel a pending deletion** – within the 14 days, clears the pending deletion fields and restores the
      previous SMS consent. The confirmation page also shows a one-click recovery link
      (`/account/recover/<token>/`) that does the same.
-3. Tick the confirmation box and apply.
+3. Tick the confirmation box and apply. We text a 6-digit code valid for 10 minutes (5 attempts, single use).
+   Enter it on the verification page. The page offers a **Send a new code** button, which invalidates the old
+   code.
+4. For **Edit details** (`/account/edit/`), the farmer enters their number, confirms the code and can then update
+   name, language, district, village, land, soil, water source, crops and SMS consent. The edit session lasts
+   15 minutes and is cleared on save. The mobile number itself cannot be changed there; a new number registers
+   separately.
 
-The stop and recover actions happen immediately; deletion is carried out after 14 days by the daily purge
-command. Because there is no login or OTP, the page never reveals whether a number is registered — it shows the
-same confirmation (and a recovery link) either way. This also means anyone who knows a registered number can
-stop, delete or recover that account; record this limitation in any privacy review. A completed self-service
-deletion leaves one `DeletionRecord` row (kind `farmer`, reason `self-service`, by empty, time) with no
-personal details. A recovery link is rejected once the 14 days have passed.
+The page never reveals whether a number is registered: an unknown number gets the same "Check your phone"
+verification page, but no SMS is sent. The stop and recover actions happen after the code is confirmed;
+deletion is carried out after 14 days by the daily purge command. Verified deletion leaves one
+`DeletionRecord` row (kind `farmer`, reason `self-service`, by empty, time) with no personal details. A recovery
+link is rejected once the 14 days have passed. A farmer can also reply **STOP** to any SMS; the Twilio inbound
+webhook (`/sms/inbound/`, signature-checked) then sets `sms_consent = false`.
+
+Public forms, OTP screens, the assistant, staff sign-in and Twilio webhooks are rate-limited by the
+database-backed fixed window in `market/ratelimit.py` (limits in `settings.RATE_LIMITS`), so limits hold across
+web workers.
 
 ### Staff override
 
@@ -150,7 +169,9 @@ It removes:
 - farmers whose self-service deletion grace period (**14 days**) has ended, with their crop choices and SMS logs,
   adding one no-PII `DeletionRecord` each (reason `self-service`);
 - unused admin invites past their 48-hour expiry (this also deletes the invited email);
-- expired session rows.
+- expired session rows;
+- expired phone-verification codes (10-minute lifetime);
+- rate-limit buckets older than 1 day.
 
 Suggested schedule (pick one):
 
@@ -189,24 +210,33 @@ Deleting in the live database does **not** delete copies elsewhere. Handle them 
 - Secrets live in `.env` only; `.env` is git-ignored. Never paste `.env` or admin credentials into chat, issues
   or commits.
 - Passwords are hashed by Django; invite codes and MFA codes are never stored in plain text (only the invite
-  hash and the TOTP secret are kept).
+  hash and the TOTP secret are kept). Farmer SMS OTPs are stored only as an HMAC-SHA256 hash keyed by
+  `DJANGO_SECRET_KEY`, with a 10-minute expiry, 5-attempt limit and single use.
+- Twilio status and inbound webhooks verify the `X-Twilio-Signature` header against `TWILIO_AUTH_TOKEN`; they are
+  closed (403) when no token is configured. Failure alerts for scheduled tasks are posted best-effort to
+  `ALERT_WEBHOOK_URL` and never contain farmer personal data beyond the task error text.
 - Residual risk: the TOTP secret is stored unencrypted in `staffprofile` so codes can be verified. Protect the
   database and backups with strong access control and encryption at rest. If the database is exposed, force
   Owner recovery (`create_first_admin --recover`) and re-invite Data admins.
-- HTTPS is mandatory in production; without it, passwords, cookies and TOTP codes can be intercepted.
+- HTTPS is mandatory in production; without it, passwords, cookies, OTPs and TOTP codes can be intercepted.
 
 ### Hosted (Render + Neon) notes
 
 - The web service runs on **Render** (`https://nilamtech.onrender.com`); PostgreSQL is hosted on **Neon** and
-  connected through `DATABASE_URL`. `vercel.json` is a legacy file from an earlier Vercel trial and is not used.
+  connected through `DATABASE_URL`. Deployment settings live in `render.yaml`.
 - The daily 50-day purge must be scheduled outside the web process: either a Render Cron Job running
-  `python manage.py purge_expired_data` with the same env vars, or a daily GET to
-  `/tasks/purge-expired-data/` with `Authorization: Bearer <CRON_SECRET>`. Keep `CRON_SECRET` set in Render's
-  environment, or the endpoint answers 404 and nothing is purged automatically. See
-  [DOCUMENTATION.md](DOCUMENTATION.md#174-daily-retention-purge).
-- Only the web packages (`requirements.txt`) are deployed to Render. The monthly forecast/SMS commands
-  (`import_market_data`, `run_forecasts`, `send_alerts`) run from a trusted PC or CI against the hosted
-  `DATABASE_URL` (Neon); they are not exposed as web endpoints.
+  `python manage.py purge_expired_data` with the same env vars, or a daily **POST** to
+  `/tasks/purge-expired-data/` with `Authorization: Bearer <CRON_SECRET>`. GET is rejected (405). Keep
+  `CRON_SECRET` set in Render's environment, or the endpoint answers 404 and nothing is purged automatically.
+  The included `render.yaml` defines the web service plus daily purge and monthly pipeline cron jobs. See
+  [DOCUMENTATION.md](technical/DOCUMENTATION.md#174-daily-retention-purge).
+- `requirements.txt` now includes the forecasting and Twilio packages, so the web service and cron jobs install
+  everything they need. The monthly forecast/SMS commands can run as a Render Cron Job (or from a trusted PC/CI
+  against the hosted `DATABASE_URL`); the HTTP task endpoints also exist (`POST /tasks/run-forecasts/`,
+  `/tasks/send-alerts/`, `/tasks/monthly/`) behind the same Bearer token. Failed task runs are reported to
+  `ALERT_WEBHOOK_URL` if set.
+- Set `TWILIO_STATUS_CALLBACK_URL` to `https://<host>/sms/status/` and the inbound webhook to
+  `https://<host>/sms/inbound/` in Twilio so delivery status and STOP replies reach the app.
 - The hosted Neon database keeps its own backups/history beyond the 50-day window; configure Neon's history
   retention / backup policy according to your deletion commitments (section 7).
 

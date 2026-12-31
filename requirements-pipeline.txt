@@ -1,6 +1,4 @@
 # Everything needed locally and for the monthly pipeline (clean_data, import_market_data,
-# run_forecasts, send_alerts). Not installed by Render's web service.
+# run_forecasts, send_alerts). The same packages are now in requirements.txt so scheduled tasks
+# can run on the web service as well.
 -r requirements.txt
-numpy>=1.26
-statsmodels>=0.14
-twilio>=9.0

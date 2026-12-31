@@ -1,0 +1,14 @@
+[tool.ruff]
+line-length = 120
+exclude = [".venv", "staticfiles", "market/migrations", "data"]
+
+[tool.ruff.lint]
+# Start with correctness checks (syntax errors, undefined names, broken comparisons, unused imports in app code).
+select = ["E9", "F63", "F7", "F82", "F401"]
+ignore = []
+
+[tool.ruff.lint.per-file-ignores]
+"market/management/commands/*.py" = ["F401"]
+"nilamtech/settings.py" = ["F401", "F403"]
+"nilamtech/test_settings.py" = ["F401", "F403"]
+"scripts/*.py" = ["F401"]

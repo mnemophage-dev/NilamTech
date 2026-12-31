@@ -51,14 +51,15 @@ class PurgeCronEndpointTests(TestCase):
         SMSLog.objects.filter(pk=fresh.pk).update(sent_at=timezone.now() - timedelta(days=2))
         self.old, self.fresh = old, fresh
 
-    def test_missing_or_wrong_secret_is_rejected_and_nothing_is_deleted(self):
-        self.assertEqual(self.client.get("/tasks/purge-expired-data/").status_code, 403)
-        r = self.client.get("/tasks/purge-expired-data/", HTTP_AUTHORIZATION="Bearer wrong")
+    def test_get_is_not_allowed_and_missing_or_wrong_secret_is_rejected(self):
+        self.assertEqual(self.client.get("/tasks/purge-expired-data/").status_code, 405)
+        self.assertEqual(self.client.post("/tasks/purge-expired-data/").status_code, 403)
+        r = self.client.post("/tasks/purge-expired-data/", HTTP_AUTHORIZATION="Bearer wrong")
         self.assertEqual(r.status_code, 403)
         self.assertEqual(SMSLog.objects.count(), 2)
 
-    def test_get_with_bearer_secret_runs_purge(self):
-        r = self.client.get("/tasks/purge-expired-data/", HTTP_AUTHORIZATION="Bearer test-cron-secret")
+    def test_post_with_bearer_secret_runs_purge(self):
+        r = self.client.post("/tasks/purge-expired-data/", HTTP_AUTHORIZATION="Bearer test-cron-secret")
         self.assertEqual(r.status_code, 200)
         data = r.json()
         self.assertTrue(data["ok"])
@@ -68,6 +69,6 @@ class PurgeCronEndpointTests(TestCase):
 
     @override_settings(CRON_SECRET="")
     def test_endpoint_is_hidden_when_no_secret_is_configured(self):
-        r = self.client.get("/tasks/purge-expired-data/", HTTP_AUTHORIZATION="Bearer anything")
+        r = self.client.post("/tasks/purge-expired-data/", HTTP_AUTHORIZATION="Bearer anything")
         self.assertEqual(r.status_code, 404)
         self.assertEqual(SMSLog.objects.count(), 2)

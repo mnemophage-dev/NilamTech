@@ -34,46 +34,26 @@ This document explains how everything works and how to change it. Sections:
 **You need:** Python 3.10 or newer, and PostgreSQL installed and running. (The website uses
 PostgreSQL. Python alone is not enough.)
 
-### Option A - one command (recommended)
+### Setup steps (manual)
 
-`setup_all.py` is the single setup file. From the project folder:
-
-```bash
-python setup_all.py            # Windows: py setup_all.py
-```
-
-It does everything, in order:
-
-| Step | What it does |
-|---|---|
-| 1 | Creates a virtual environment in `.venv/` and installs `requirements-pipeline.txt` into it (the web packages plus numpy/statsmodels/twilio) |
-| 2 | Creates `.env` from `.env.example` with random secrets (never overwrites an existing `.env`) |
-| 3 | Creates the PostgreSQL user and database named in `.env` |
-| 4 | Cleans the raw AgMarknet CSVs in `data/raw/` (`scripts/clean_data.py`) |
-| 5 | Creates the database tables (`makemigrations` + `migrate`) |
-| 6 | Imports the cleaned data and the crop sowing/soil profiles (`import_market_data`) |
-| 7 | Runs the ARIMA forecasts (`run_forecasts`) |
-| end | Offers to create the first Owner admin (email + password + authenticator app) |
-
-Useful flags: `--skip-db` (you already created the PostgreSQL user/database), `--skip-forecast`,
-`--no-superuser`, `--run` (start the website at the end). It is safe to run again.
-
-### Option B - without a virtual environment
-
-It works, but it installs packages into your system-wide Python. On macOS (Homebrew) and recent
-Linux (Ubuntu 23.04+, Debian 12+), Python is "externally managed" and `pip` will refuse. We
-recommend Option A. If you still want to do it by hand:
+There is no one-shot setup script in the repository. Run these commands from the project folder:
 
 ```bash
-pip install -r requirements-pipeline.txt          # Windows: py -m pip install -r requirements-pipeline.txt
+# 1. virtual environment and packages
+python -m venv .venv                              # Windows: py -m venv .venv
+.venv\Scripts\Activate.ps1                        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements-pipeline.txt          # includes requirements.txt (web + forecasting + Twilio)
+
+# 2. configuration
 cp .env.example .env                              # Windows: copy .env.example .env
 # edit .env: set DJANGO_SECRET_KEY and POSTGRES_PASSWORD
 python -c "import secrets; print(secrets.token_urlsafe(50))"    # a good secret key
 
-# create the database (psql as the postgres admin user)
+# 3. database (psql as the postgres admin user)
 #   CREATE USER nilamtech WITH PASSWORD '<POSTGRES_PASSWORD from .env>';
 #   CREATE DATABASE nilamtech OWNER nilamtech;
 
+# 4. data and forecasts
 python scripts/clean_data.py
 python manage.py migrate
 python manage.py import_market_data
@@ -85,7 +65,7 @@ python manage.py runserver
 The database user and name default to `nilamtech` (they live in `.env` as `POSTGRES_USER` /
 `POSTGRES_DB`). They are internal names and never shown to visitors. If you already created an
 older database with different values, either change `POSTGRES_USER` / `POSTGRES_DB` in `.env` to
-match it or re-run `python setup_all.py` so the `nilamtech` role and database are created.
+match it or create a role/database with the names in `.env`.
 
 Open <http://127.0.0.1:8000/>. Admins sign in at <http://127.0.0.1:8000/staff/login/> with email, password and
 an authenticator code (any browser works); Owners can then open the Django database admin at
@@ -126,7 +106,7 @@ Shortcuts:
   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`, or use cmd instead.
 - **VS Code:** pick the interpreter (Ctrl+Shift+P, "Python: Select Interpreter", `.venv`) and new
   terminals activate it automatically.
-- **Broken venv:** delete the `.venv/` folder and run `python setup_all.py --skip-db` again.
+- **Broken venv:** delete the `.venv/` folder and repeat the venv/install steps in section 1.
 - Never commit `.venv/` or `.env` to git (`.gitignore` already excludes both).
 
 ---
@@ -136,13 +116,14 @@ Shortcuts:
 ```
 nilamtech/
 |-- manage.py                      Django's command-line entry point
-|-- setup_all.py                   one-shot setup (venv, packages, .env, database, data, forecasts)
-|-- requirements.txt               web app packages only (Django, psycopg, pandas, dotenv, gunicorn, whitenoise) - installed by Render
-|-- requirements-pipeline.txt      everything local: requirements.txt + numpy, statsmodels, twilio
-|-- vercel.json                    legacy config from an earlier Vercel trial - NOT used by Render
-|-- .env.example                   template for .env (secrets, DB, Twilio keys, optional DATABASE_URL/CRON_SECRET)
+|-- requirements.txt               all runtime packages (Django, psycopg, pandas, numpy, statsmodels, pyotp, Twilio, gunicorn, whitenoise)
+|-- requirements-pipeline.txt      local shortcut that installs requirements.txt (kept for older instructions)
+|-- render.yaml                    Render blueprint: web service + daily purge + monthly forecast/SMS cron jobs
+|-- pyproject.toml                 Ruff linter configuration
+|-- .github/workflows/ci.yml       CI: Django checks, migrations check, Ruff, tests
+|-- .env.example                   template for .env (secrets, DB, OTP, Twilio, CRON_SECRET, ALERT_WEBHOOK_URL)
 |-- README.md                      short readme
-|-- docs/DOCUMENTATION.md          this file
+|-- docs/technical/DOCUMENTATION.md  this file
 |-- docs/DATA_AND_ACCOUNTS.md      data storage, admin accounts and deletion policy
 |-- data/
 |   |-- raw/*.csv                  AgMarknet district-level exports exactly as downloaded (cereals, pulses ...)
@@ -157,25 +138,30 @@ nilamtech/
 |   `-- wsgi.py                    entry point for production servers
 `-- market/                        the one Django app that holds everything
     |-- models.py                  database tables (section 5)
-    |-- forms.py                   registration form + Tamil Nadu district list
-    |-- views.py                   one small view per page
+    |-- forms.py                   registration, OTP, phone-start, profile-edit and data-request forms
+    |-- views.py                   public pages, OTP verification, scheduler endpoints, Twilio webhooks
     |-- urls.py                    URL -> view table
-    |-- staff.py                   staff sign-in/invites, admin/farmer requests, crop-data review
+    |-- staff.py                   staff sign-in/forgot-password/invites, admin/farmer requests, crop-data review (pyotp TOTP)
+    |-- otp.py                     SMS OTP issue/verify/deliver (HMAC hash, console/locmem/Twilio backends)
+    |-- ratelimit.py               database-backed fixed-window rate limiter
     |-- admin.py                   what the /admin/ site shows
     |-- forecasting.py             the ARIMA engine + recommendation logic (pure pandas/statsmodels, no Django)
     |-- growth_data.py             days-to-harvest + English/Tamil names for each crop
     |-- crop_profiles.py           sowing windows and soil suitability for each crop (loaded into 2 tables)
     |-- districts.py               the 38 Tamil Nadu districts + the different spellings AgMarknet uses
     |-- picks.py                   chooses which recommendations to show / text for a district and soil
-    |-- sms.py                     builds and sends the SMS text
+    |-- sms.py                     builds/sends SMS, appends STOP notice, validates Twilio webhook signatures
+    |-- chatbot.py                 rule-based assistant answers (English/Tamil)
     |-- management/commands/       import_market_data, run_forecasts, send_alerts,
     |                              reset_market_data, seed_crop_profiles, create_first_admin,
     |                              purge_expired_data
     |-- migrations/                database change history (0001 initial, 0002 land + terms,
     |                              0003 district-level data, 0004 sowing seasons + soils,
-    |                              0005 staff/invites/batches/deletion records, 0006 batch review audit)
+    |                              0005 staff/invites/batches/deletion records, 0006 batch review audit,
+    |                              0007-0008 self-service deletion, 0009 phone verification + rate limits,
+    |                              0010 recommendation uncertainty fields)
     |-- templates/market/          HTML pages (section 9)
-    |-- tests/                     automated tests (staff auth, crop-data admin, privacy/retention)
+    |-- tests/                     automated tests (staff auth, crop-data admin, privacy/retention, OTP, tasks, webhooks)
     `-- static/market/             style.css, app.js, img/ (section 12)
 ```
 
@@ -193,10 +179,18 @@ Settings are read from `.env` (loaded in `nilamtech/settings.py`). Never share t
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | comma-separated full origins, e.g. `https://nilamtech.onrender.com` (needed behind HTTPS in production) | empty |
 | `DATABASE_URL` | Neon pooled PostgreSQL URL (used on Render instead of `POSTGRES_*`; remote hosts default to `sslmode=require`) | unset |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | local PostgreSQL connection (or hosted without `DATABASE_URL`) | `nilamtech`, `nilamtech`, empty, `localhost`, `5432` |
-| `CRON_SECRET` | Bearer token for `/tasks/purge-expired-data/`; endpoint is disabled (404) when empty | empty |
+| `CRON_SECRET` | Bearer token for all `/tasks/*` POST endpoints (`purge-expired-data`, `run-forecasts`, `send-alerts`, `monthly`); all are disabled (404) when empty, and GET is rejected (405) | empty |
+| `ALERT_WEBHOOK_URL` | optional URL that receives a small JSON body (`{"task", "error"}`) when a scheduled task fails | empty |
+| `OTP_BACKEND` | `twilio` sends verification codes by SMS; `console` writes them to the log (local development); tests use `locmem` | `console` when `DEBUG=1`, else `twilio` |
 | `RENDER_EXTERNAL_URL` | set automatically by Render; its host is trusted for `ALLOWED_HOSTS` / CSRF | unset |
-| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio login | empty |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio login (also used to validate webhook signatures) | empty |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM_NUMBER` | the sender; the service SID is preferred | empty |
+| `TWILIO_STATUS_CALLBACK_URL` | public URL for Twilio delivery-status callbacks (`https://<host>/sms/status/`); set as the SMS status callback | empty |
+| `TWILIO_INBOUND_WEBHOOK_URL` | documented public URL for inbound messages (`https://<host>/sms/inbound/`); configure it in the Twilio console | empty in `.env`, set in Render |
+
+Other settings in `nilamtech/settings.py`: `OTP_EXPIRY_SECONDS` (600), `OTP_MAX_ATTEMPTS` (5), `RATE_LIMITS`
+(scopes `account`, `register`, `edit`, `assistant`, `staff_login`, `sms_webhook` as `(max, seconds)` tuples),
+`SMS_RETENTION_DAYS` (50), `ACCOUNT_DELETION_GRACE_DAYS` (14).
 
 ---
 
@@ -214,8 +208,10 @@ and only appears in forecast and recommendation rows.
 | `MarketRecord` | one crop, in one district, in one month | `crop`, `district`, `month` (1st of month), `arrival_qty_mt` (tonnes), `modal_price` (Rs/quintal). Unique per crop+district+month |
 | `ForecastRun` | one execution of `run_forecasts` | `created_at`, `data_through`, `horizon_months`, `skipped` (why series were skipped) |
 | `Forecast` | one forecast month for one crop, area and metric in a run | `district` (`""` = Tamil Nadu-wide), `metric` (`modal_price` or `arrival_qty`), `target_month`, `value`, `lower`, `upper`, `arima_order`, `aic`, `backtest_mape` |
-| `Recommendation` | one suggested crop for one area in a run | `district`, `rank` (within that area), `season`, `sow_month`, `harvest_month`, `expected_price`, `baseline_price`, `gain_pct` |
+| `Recommendation` | one suggested crop for one area in a run | `district`, `rank` (within that area), `season`, `sow_month`, `harvest_month`, `expected_price`, `baseline_price`, `gain_pct`, `price_low` / `price_high` (80% interval at harvest; null on older rows), `arrivals_change_pct` (statewide forecast arrivals at harvest vs recent average; null when unavailable) |
 | `Farmer` | one registered person | see below |
+| `PhoneVerification` | one phone-ownership OTP request | `phone`, `purpose` (`register` / `account` / `edit`), `action` (stop/delete/recover/edit), HMAC-SHA256 `code_hash`, `created_at`, `expires_at`, `consumed_at`, `attempts`. Codes are single-use, expire after 10 minutes and allow 5 attempts; expired rows are purged |
+| `RateLimitBucket` | one fixed-window rate-limit counter | `key` (scope + client IP or identity), `window_start`, `count`. Old buckets (>1 day) are purged |
 | `SMSLog` | one SMS to one farmer for one run | `body`, `status`, `twilio_sid`, `error`. Unique per farmer+run, which prevents double-texting. **Deleted 50 days after sending** by `purge_expired_data` (or immediately when the farmer is deleted) |
 | `StaffProfile` | one admin's role and second factor | links `auth.User` to role (`owner` or `data`), TOTP authenticator secret, last used code step, failed attempts, lock time. Deleted when the admin is removed |
 | `AdminInvite` | one admin invitation | email, role, SHA-256 hash of the single-use code, creator, 48-hour expiry, used time. Unused expired invites are purged; email is cleared on use |
@@ -409,7 +405,8 @@ clean CSV with no database (`python scripts/forecast_arima.py`; it writes `data/
 
 **Which series are forecast** (`forecast_all`): for every crop, one **Tamil Nadu-wide** series (`aggregate_state`:
 arrivals summed, price averaged weighted by arrivals) and one series per **district**. Price is forecast for every
-series; arrivals only for Tamil Nadu-wide (add `--district-arrivals` for all; arrivals are not used for advice).
+series; arrivals only for Tamil Nadu-wide (add `--district-arrivals` for all). The statewide arrival forecast is
+used as a supply signal in recommendations when available; district arrivals are not used for advice.
 Series that are too short or too old are skipped (section 6.8). If the set of reporting districts changes over time,
 the Tamil Nadu-wide series can shift a little.
 
@@ -446,8 +443,11 @@ candidate sow months = the next 3 months, starting 2 months after the last month
                        one of the crop's sowing windows (CropSeason)
 harvest month        = sow month + ceil(avg_growth_days / 30)
 expected price       = forecast modal price in the harvest month
-baseline             = average actual modal price of the last 12 months
+80% interval         = forecast lower/upper bounds at harvest, stored as price_low / price_high
+baseline             = average actual modal price in the same calendar month over recent years
+                       (last 3 occurrences with at least 2 values; else last 12-month average)
 gain %               = (expected price / baseline - 1) x 100
+arrivals signal      = statewide forecast arrivals at harvest vs recent average, as % change
 ```
 
 The **best candidate sow month** is kept for each crop. The crop is recommended only if that gain is at least
@@ -456,7 +456,8 @@ sowing windows may be sown in any month. Because of the sowing windows, picks ch
 December only winter and summer crops can appear; paddy's Kuruvai and Samba windows reappear in June to September.
 
 All crops that pass are stored, ranked by gain within their area. Showing only the top few is done when the picks
-are displayed (5 on the website, 3 in an SMS; see `market/picks.py`).
+are displayed (5 on the website, 3 in an SMS; see `market/picks.py`). The home page shows each pick's 80% harvest
+range, arrivals signal, backtest MAPE where available, and how many districts have their own forecasts.
 
 **Soil:** when a visitor or farmer has a soil type, `picks.py` drops crops that grow *poorly* on it (no `best` or
 `suitable` row) and labels the rest "Best" or "Suitable". "Not sure" or a crop with no soil data keeps everything.
@@ -466,14 +467,17 @@ otherwise the Tamil Nadu-wide recommendations (and the page says so). A district
 recommendation if no crop clears the threshold; in that case nothing is texted and the page says "No crop stands out".
 
 Worked example: ragi, 110 days -> `ceil(110/30) = 4` months. Data ends in October, so sowing can start in December,
-which is inside ragi's irrigated Margazhi-Thai window (December to February). Harvest is April. If the April forecast
-is 3,300 and the last-12-month average is 3,000, gain is +10% and ragi is recommended.
+which is inside ragi's irrigated Margazhi-Thai window (December to February). Harvest is April. If the April
+forecast is 3,300 and the usual April price over recent years is 3,000, gain is +10% and ragi is recommended.
 
-**Caution:** a crop's "past test miss" can be larger than its gain (for example maize +6% with a typical miss of
-about 20%). The 5% threshold is smaller than the model's own error for some crops. Consider requiring the gain to
-beat the test miss before sending a message.
+**Model accuracy / drift note:** each pick shows the backtest MAPE (average miss on the last 6 known months)
+when the series is long enough. `how_it_works.html` explains that forecasts are estimates and can miss for
+weather, pests or policy reasons. The benchmark is a same-month seasonal baseline, not a seasonal ARIMA; a crop's
+"past test miss" can still be larger than its gain (for example maize +6% with a typical miss near 20%). Treat
+small gains and arrival swings as uncertain, and re-check after each monthly run.
 
-The arrival (tonnage) forecast is stored but not yet used in the recommendation.
+The arrival (tonnage) forecast is used as a supply signal (higher arrivals often soften prices) when a statewide
+arrival forecast exists for that crop; it does not change the gain threshold.
 
 ---
 
@@ -483,14 +487,23 @@ The arrival (tonnage) forecast is stored but not yet used in the recommendation.
 |---|---|---|
 | `/` | `HomeView` | `home.html` |
 | `/how-it-works/` | `HowItWorksView` | `how_it_works.html` |
-| `/register/` | `RegisterView` | `register.html` |
+| `/register/` | `RegisterView` | `register.html` — validates details, texts a 6-digit code, saves the farmer only after verification |
+| `/register/verify/<pk>/` | `verify_register_otp` | `otp_verify.html` — enter or resend the registration code |
 | `/registered/` | `RegisteredView` | `registered.html` |
-| `/account/` | `DataRequestView` | `data_request.html` — public self-service: stop SMS, request account deletion (erased after 14 days) or cancel a pending deletion (phone + action + confirmation; no login/OTP; uniform confirmation with recovery link) |
+| `/account/` | `DataRequestView` | `data_request.html` — public self-service: stop SMS, request account deletion (erased after 14 days) or cancel a pending deletion; phone + action + confirmation, then SMS OTP verification |
+| `/account/verify/<pk>/` | `verify_account_otp` | `otp_verify.html` — confirm the code before the stop/delete/recover action runs; unknown numbers see the same page but get no SMS |
 | `/account/recover/<token>/` | `recover_account` | `recover_account.html` — one-click recovery link for a pending deletion within its 14-day window |
+| `/account/edit/` | `EditStartView` | `edit_start.html` — start self-service profile editing with phone number + SMS OTP |
+| `/account/edit/verify/<pk>/` | `verify_edit_otp` | `otp_verify.html` — confirm the edit code (opens a 15-minute edit session) |
+| `/account/edit/form/` | `EditProfileView` | `edit_profile.html` — edit name, language, district, village, land, soil, water source, crops and SMS choice |
+| `/verify/resend/<pk>/` | `resend_otp` | POST-only; invalidates the old code and sends a new one for any of the three OTP purposes |
 | `/terms/` | `TermsView` | `terms.html` |
 | `/credits/` | `CreditsView` | `credits.html` (standalone, no site header or footer) |
 | `/assistant/` | `AssistantView` | `assistant.html` — rule-based helper (GET `?q=` works without JS; POST also answers the chat widget as JSON) |
-| `/staff/login/` | `staff.sign_in` | `staff.html` (staff page `login`) — email + password + authenticator code, any browser |
+| `/tasks/purge-expired-data/`, `/tasks/run-forecasts/`, `/tasks/send-alerts/`, `/tasks/monthly/` | task views in `views.py` | POST-only, `Authorization: Bearer <CRON_SECRET>`; JSON `{"ok", "output"}`; failures return 500 and call `ALERT_WEBHOOK_URL` if set |
+| `/sms/status/`, `/sms/inbound/` | `twilio_status`, `twilio_inbound` | POST-only Twilio webhooks, `X-Twilio-Signature` validated against `TWILIO_AUTH_TOKEN`; status updates `SMSLog`, inbound STOP sets `sms_consent=False` |
+| `/staff/login/` | `staff.sign_in` | `staff.html` (staff page `login`) — email + password + authenticator code, any browser; IP rate-limited |
+| `/staff/forgot/` | `staff.forgot_password` | `staff.html` (`forgot`) — self-service password reset with email + current authenticator code + new password |
 | `/staff/join/` | `staff.join` | `staff.html` (`join`) — create an admin account with a single-use invite code |
 | `/staff/` | `staff.home` | `staff.html` (`home`) — online dashboard: latest forecast run, forecastable crops, pending batches, and (Owners) farmer and SMS totals; 30 idle-minute session |
 | `/staff/data/` | `staff.data` | `staff.html` (`data`) — upload an AgMarknet CSV (cleaned by `scripts/clean_data.py`) or enter one manual row, then preview |
@@ -556,11 +569,15 @@ rules).
   bypassed. It normalises the phone number (`98765 43210`, `09876543210`, `+919876543210` all
   become `+919876543210`), restricts district to the 38 Tamil Nadu districts, requires land area
   above zero, and requires both tick boxes.
-- If the server finds a problem (for example a number that is already registered), the page is
-  shown again and `RegisterView` sets `start_step` to the **first step containing an error**, so
-  the farmer lands where the problem is.
-- On success `FarmerRegistrationForm.save()` also stores `terms_accepted_at` (now) and
-  `terms_version`.
+- If the server finds a problem (for example invalid details), the page is shown again and `RegisterView`
+  sets `start_step` to the **first step containing an error**, so the farmer lands where the problem is.
+- On a valid POST the cleaned data is held in the session and a 6-digit code is texted to the number
+  (`otp.issue`). **No `Farmer` row is created or changed yet.** The farmer enters the code at
+  `/register/verify/<pk>/`; a wrong or expired code changes nothing. After a correct code the farmer is created,
+  or the existing farmer with that number is updated, and `terms_accepted_at`/`terms_version` are stored.
+  Resending issues a new code and invalidates the old one. OTP codes are stored only as HMAC hashes
+  (`PhoneVerification`), expire after 10 minutes, allow 5 attempts and can be used once. Public registration and
+  OTP screens are rate-limited per IP (`RATE_LIMITS["register"]`).
 
 **Terms text**
 
@@ -601,22 +618,33 @@ python manage.py send_alerts               # really sends (needs Twilio keys in 
   English text avoids the rupee sign so it stays in cheap GSM-7 encoding; Tamil is sent as UCS-2
   (more characters per segment cost).
 - To change wording, edit `build_message()` in `sms.py`. Have the Tamil reviewed by a native
-  speaker.
-- **Scheduling:** run the monthly routine from cron (Linux/macOS) or Task Scheduler (Windows):
-  `import_market_data` (with the new CSV) -> `run_forecasts` -> `send_alerts`.
+  speaker. Every message ends with `" Reply STOP to stop SMS."`; `send_sms()` also passes
+  `TWILIO_STATUS_CALLBACK_URL` as the status callback when configured.
+- **Delivery status and STOP replies:** `/sms/status/` (Twilio status callback) updates `SMSLog.status`/`error`
+  from `MessageSid`; `/sms/inbound/` treats STOP/STOPALL/UNSUBSCRIBE/CANCEL/END/QUIT (and Tamil equivalents if
+  configured by Twilio) as a request to set `sms_consent = False`. Both are POST-only, validate the Twilio
+  signature (`X-Twilio-Signature`) with `TWILIO_AUTH_TOKEN` (`sms.valid_twilio_request`), and are closed (403)
+  when no token is set. They are rate-limited per IP.
+- **Scheduling:** use the included `render.yaml` (Render Cron Jobs call the commands directly) or any external
+  scheduler. The HTTP task endpoints are POST-only with `Authorization: Bearer <CRON_SECRET>`:
+  `/tasks/purge-expired-data/`, `/tasks/run-forecasts/`, `/tasks/send-alerts/`, and `/tasks/monthly/`
+  (`run_forecasts` then `send_alerts`). When `CRON_SECRET` is empty they return 404; failures return 500 and
+  `ALERT_WEBHOOK_URL` receives a JSON body `{"task", "error"}` (best-effort, no farmer data).
 - **Unsubscribe / deletion:** farmers can use `/account/` themselves: **Stop SMS** turns off `sms_consent` and
   keeps the account; **Delete my account and all data** stops SMS immediately, schedules erasure **14 days**
   later (`ACCOUNT_DELETION_GRACE_DAYS`) and gives a recovery link (plus a "Cancel a pending deletion" option on
-  the same form) valid until then. When the 14 days end, `purge_expired_data` removes the farmer, crop choices and
-  SMS logs and leaves a no-PII `DeletionRecord` (reason `self-service`). There is no login or OTP, so the page
-  shows the same confirmation whether or not the number is registered. An Owner can also handle a request
-  immediately at `/staff/farmers/`. A farmer can be deactivated in `/admin/` (deleting in Django admin is
-  disabled on purpose). See section 15 and [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md).
+  the same form) valid until then. Each action requires a 6-digit SMS code sent to the registered number before
+  it runs. Unknown numbers get the same verification page but no SMS is sent, so registration status is not
+  revealed. When the 14 days end, `purge_expired_data` removes the farmer, crop choices and SMS logs and leaves
+  a no-PII `DeletionRecord` (reason `self-service`). An Owner can also handle a request immediately at
+  `/staff/farmers/`. A farmer can be deactivated in `/admin/` (deleting in Django admin is disabled on purpose).
+  See section 15 and [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md).
 - **Retention:** message records (`SMSLog`) are kept for **50 days** after sending (`SMS_RETENTION_DAYS` in
   `nilamtech/settings.py`), and pending self-service deletions are carried out **14 days** after the request
-  (`ACCOUNT_DELETION_GRACE_DAYS`), by the daily `python manage.py purge_expired_data` command. Twilio's own logs
-  and hosting backups are separate copies; see [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md) for
-  handling them. Schedule the purge daily alongside the monthly pipeline.
+  (`ACCOUNT_DELETION_GRACE_DAYS`), by the daily `python manage.py purge_expired_data` command. It also removes
+  expired phone-verification codes and rate-limit buckets older than a day. Twilio's own logs and hosting backups
+  are separate copies; see [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md) for handling them. Schedule the
+  purge daily alongside the monthly pipeline.
 
 ---
 
@@ -841,12 +869,16 @@ There is no public admin sign-up. **The single source of truth for accounts, dat
    (crop data only). The code is shown once, works once, is bound to that email and expires in 48 hours.
 3. **Join and sign in:** the invitee opens `/staff/join/` (the page shows an authenticator setup key), then signs in
    at `/staff/login/` with email + password + current 6-digit code from **any computer or phone browser**. Five
-   wrong tries lock the account for 15 minutes. Sessions end after **30 idle minutes**
-   (`SESSION_COOKIE_AGE` + `SESSION_SAVE_EVERY_REQUEST`).
+   wrong tries lock the account for 15 minutes; sign-in is also rate-limited per IP. TOTP now uses `pyotp`
+   (`totp_step` / `new_secret`, 32-character base32 secrets). A signed-in admin who forgets their password can
+   reset it at `/staff/forgot/` with email + current authenticator code + new password (the used time-step cannot
+   be replayed); `create_first_admin --recover` remains the server-side fallback. Sessions end after **30 idle
+   minutes** (`SESSION_COOKIE_AGE` + `SESSION_SAVE_EVERY_REQUEST`).
 4. **Removing an admin:** Owner at `/staff/admins/` (confirmation required; self-removal and removing the last
    Owner are blocked). The account is disabled and anonymised, the staff profile is deleted and a no-PII
    `DeletionRecord` is written.
-5. **Farmer requests:** farmers can stop SMS, request deletion or recover themselves at `/account/`. A deletion
+5. **Farmer requests:** farmers can stop SMS, request deletion, recover or edit details themselves at
+   `/account/` and `/account/edit/`, always confirming a 6-digit SMS code sent to the number first. A deletion
    request stops SMS immediately and erases the account after 14 days unless cancelled with the recovery link or
    the cancel option; when the purge runs it leaves a no-PII `DeletionRecord`. An Owner can also delete
    immediately at `/staff/farmers/` after verifying the request. Deleting a farmer in Django admin is disabled so
@@ -900,8 +932,8 @@ Render deployment section (17).
 
 | Symptom | Likely cause and fix |
 |---|---|
-| `psql not found` in `setup_all.py` | PostgreSQL is not installed or not on PATH. Install it, restart the terminal, or create the user/DB by hand and run `python setup_all.py --skip-db` |
-| `password authentication failed for user "nilamtech"` | `POSTGRES_PASSWORD` in `.env` does not match the database user's password. Re-run `setup_all.py` (it updates the role) or `ALTER USER nilamtech PASSWORD '...'` |
+| `psql not found` | PostgreSQL is not installed or not on PATH. Install it, restart the terminal, or create the user/DB by hand (section 1) |
+| `password authentication failed for user "nilamtech"` | `POSTGRES_PASSWORD` in `.env` does not match the database user's password. Run `ALTER USER nilamtech PASSWORD '...'` or create a matching role/database |
 | `relation "market_farmer" does not exist` / `no such table` | Migrations not applied: `python manage.py migrate` |
 | `column market_farmer.village does not exist` | You updated the code but not the database: `python manage.py migrate` |
 | `ModuleNotFoundError: No module named 'django'` | The venv is not active. Activate it (section 2) or use `.venv/bin/python` |
@@ -919,7 +951,10 @@ Render deployment section (17).
 | Render build: `Set DJANGO_SECRET_KEY` | Add `DJANGO_SECRET_KEY` to the Render service's environment variables, then redeploy |
 | Render: `no pg_hba.conf entry ... no encryption` or SSL required | `DATABASE_URL` is missing `sslmode=require`; use the Neon pooled URL with `?sslmode=require` |
 | Render: redirect loop / site won't load over HTTPS | Check `DJANGO_DEBUG=0` and that Render sends `X-Forwarded-Proto: https`; `SECURE_PROXY_SSL_HEADER` is already set for production |
-| Hosted cron returns 404 or 403 | Set `CRON_SECRET` in Render's env vars, redeploy, and call the URL with `Authorization: Bearer <CRON_SECRET>` |
+| Hosted cron returns 404 or 403 | Set `CRON_SECRET` in Render's env vars, redeploy, and POST to the URL with `Authorization: Bearer <CRON_SECRET>` (GET returns 405) |
+| OTP SMS not arriving locally | Set `OTP_BACKEND=console` in `.env` and read the code from the server log (tests use `locmem` and `otp.OUTBOX`) |
+| "Too many requests" on a form or sign-in | The database rate limiter in `settings.RATE_LIMITS` blocked the request; wait for the window to end or clear the bucket in `/admin/` / `purge_expired_data` |
+| Twilio webhook returns 403 | `TWILIO_AUTH_TOKEN` is missing or the request signature does not match the URL Twilio called; check the callback URLs in `.env` and the Twilio console |
 | Live site shows "The first forecast is not ready yet" | The Neon database has no forecast run yet (or `DATABASE_URL` points to a different/empty Neon database). Run `migrate`, `import_market_data`, `run_forecasts` with `DATABASE_URL` set to the Render/Neon DB |
 | Live site `password authentication failed` or DB connection error | Render's `DATABASE_URL` is wrong/expired or has no `?sslmode=require`. Copy the current pooled connection string from Neon |
 | `clean_data.py`: "Unrecognised district names" | Add the new spelling to `ALIASES` in `market/districts.py` |
@@ -936,38 +971,40 @@ Render deployment section (17).
 
 Be upfront about these in the demo.
 
-1. **No SMS "STOP" handling.** Farmers can stop SMS, request deletion (carried out after 14 days with a recovery
-   window) or recover themselves at `/account/` (and an Owner can act at `/staff/farmers/`), but there is no
-   one-click link in the message or Twilio STOP keyword handling. Twilio supports STOP keywords on its own
-   numbers.
-2. **No phone verification (OTP).** Anyone can register any number, which could text strangers, and anyone who
-   knows a registered number can stop, delete or recover it through `/account/`. Add an OTP step before going
-   public.
+1. **OTP delivery depends on Twilio.** Registration, self-service stop/delete/recover and profile edit need a
+   working SMS sender (`OTP_BACKEND=twilio` in production). Local development prints codes to the log
+   (`OTP_BACKEND=console`). A failed send leaves the user on the verification page; resending is rate-limited.
+2. **Rate limiting is basic.** Fixed-window counters live in the database and key on the first
+   `X-Forwarded-For` hop (or `REMOTE_ADDR`) or the phone number for OTP resends. Tune `RATE_LIMITS` for the
+   expected traffic; this is not a substitute for a reverse-proxy/WAF rate limit. `purge_expired_data` clears
+   old buckets.
 3. **Terms are a draft** and need legal review. The statements "we do not sell your mobile number"
    and the data-use paragraph must match what you really do.
 4. **Details to replace when available:** there is no public phone number or email listed yet; add real
    contact details before launch, and update the made-up numbers in the illustrative chart if you want a
    real crop shown (it is labelled as an illustration). Crop cards use text only; add real photos later
    if wanted.
-5. **Plain ARIMA, no seasonality;** only Tamil Nadu cereals and millets; growth days are
-   approximations; arrivals forecasts are stored but unused.
+5. **Plain ARIMA, no seasonality;** only Tamil Nadu cereals and millets. The baseline is seasonal (same month
+   over recent years) and arrivals give a statewide supply signal, but the model itself is not a seasonal ARIMA,
+   district arrivals are not used, and growth days are approximations.
 6. **Many crops and districts are not forecast.** With the 10 Dec 2026 data only Bajra, Maize, Paddy (Common) and
    Ragi get forecasts, and only 22 district series (Maize 9, Paddy 9, Ragi 4). The pulses export gave no forecastable
    pulse: black gram stops in March 2026, green gram, cowpea and horse gram in 2024, and red gram has long gaps
-   (section 6.8). Most districts show Tamil Nadu-wide picks.
-7. **Sowing windows, soil suitability and growing days are approximate**, written from general knowledge and not
-   verified against TNAU. They decide which crops appear, so verify them (section 6.6).
+   (section 6.8). Most districts show Tamil Nadu-wide picks; the home page now reports the district coverage count.
+7. **Sowing windows, soil suitability and growing days are approximate**, based on simplified TNAU/ICAR
+   package-of-practices ranges (see the source notes in `market/crop_profiles.py` and `market/growth_data.py`).
+   They decide which crops appear, so verify them against the current TNAU guide (section 6.6).
 8. **Irrigation and water need are collected but not used** in recommendations.
 9. **Not production-ready out of the box.** `runserver` is for development. For a live site you need
    `DJANGO_DEBUG=0`, a real secret key, `collectstatic`, and a production server, plus HTTPS. Section 17 covers
-   Render (web service) + Neon (PostgreSQL) + a daily scheduler for the retention purge, which is the supported
+   Render (web service) + Neon (PostgreSQL) + `render.yaml` daily/monthly cron jobs, which is the supported
    deployment path. The app sets secure cookie/HTTPS/HSTS flags when debug is off, and staff sign-in needs 30
    idle-minute sessions, 50-day message retention and 14-day deletion grace period enforced by running
-   `purge_expired_data` daily - locally by
-   Task Scheduler/cron, on Render via a Render Cron Job or external scheduler hitting the endpoint in section 17
-   (see [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md)); Twilio logs and hosting backups still need an agreed
-   deletion/retention process. The monthly pipeline (`run_forecasts`, `send_alerts`) needs numpy/statsmodels/twilio
-   and is meant to run from a PC or CI, not from the Render web service.
+   `purge_expired_data` daily - locally by Task Scheduler/cron, on Render via a Render Cron Job or external
+   scheduler calling the POST endpoints in section 17 (see [docs/DATA_AND_ACCOUNTS.md](../DATA_AND_ACCOUNTS.md));
+   Twilio logs and hosting backups still need an agreed deletion/retention process. Failed task runs alert
+   `ALERT_WEBHOOK_URL` when configured. `requirements.txt` includes numpy/statsmodels/twilio/pyotp so the same
+   code runs on the web service and in cron jobs.
 10. **Website pages are English only.** Only SMS and the assistant are bilingual: the assistant replies in
    Tamil when the question is typed in Tamil script (or asks for Tamil). The rest of the site has no language
    switch yet. The assistant (`/assistant/`) is rule-based and knows only the topics listed in
@@ -987,15 +1024,15 @@ Be upfront about these in the demo.
 Run from the project folder with the venv active.
 
 ```bash
-python setup_all.py [--skip-db] [--skip-forecast] [--no-superuser] [--run]
-
+python -m venv .venv && pip install -r requirements-pipeline.txt   # first time only
 python manage.py runserver                          # start the site on http://127.0.0.1:8000
 python manage.py migrate                            # apply database changes
 python manage.py makemigrations market              # after editing models.py
 python manage.py create_first_admin                 # one Owner admin (email + password + authenticator app)
 python manage.py create_first_admin --recover       # server-side recovery for a locked-out Owner
-python manage.py purge_expired_data [--dry-run]     # delete SMS logs > 50 days, due account deletions, expired invites/sessions
+python manage.py purge_expired_data [--dry-run]     # delete SMS logs > 50 days, due account deletions, expired invites/sessions/OTPs/rate buckets
 python manage.py test market --settings=nilamtech.test_settings   # automated tests (SQLite, no PostgreSQL)
+ruff check .                                        # lint (CI installs ruff; see pyproject.toml)
 python manage.py shell                              # Python prompt with the database loaded
 
 python scripts/clean_data.py [--input A.csv B.csv] [--output CLEAN.csv] [--keep-current-month] [--strict]
@@ -1015,9 +1052,10 @@ and approve the cleaned batch) -> `import_market_data` -> `run_forecasts` -> `se
 `send_alerts`. **Daily:** `purge_expired_data` (enforces the 50-day SMS retention and 14-day account deletion
 grace period, removes expired unused invites and expired sessions).
 
-**Admin sign-in:** `/staff/login/` (email + password + authenticator code, any browser). Invites and removals:
-`/staff/admins/`. Crop-data review: `/staff/data/`. Farmer stop-SMS/deletion: self-service at `/account/` or an
-Owner at `/staff/farmers/`.
+**Admin sign-in:** `/staff/login/` (email + password + authenticator code, any browser); forgot password at
+`/staff/forgot/`. Invites and removals: `/staff/admins/`. Crop-data review: `/staff/data/`. Farmer
+stop-SMS/deletion/edit: self-service at `/account/` and `/account/edit/` (SMS OTP) or an Owner at
+`/staff/farmers/`.
 
 **Start fresh:** `reset_market_data` -> `clean_data.py` -> `import_market_data` -> `run_forecasts`.
 ---
@@ -1027,18 +1065,19 @@ Owner at `/staff/farmers/`.
 **Production setup:** the Django web service runs on **Render** at `https://nilamtech.onrender.com` (or a custom
 domain), and the PostgreSQL database is hosted on **Neon**. Render installs `requirements.txt`, runs
 `collectstatic` (static files are served by WhiteNoise), and starts the app with Gunicorn (`nilamtech.wsgi:application`).
-`setup_all.py` is local-only and is never run by Render. The `vercel.json` file is a leftover from an earlier
-Vercel trial and is **not used** — Render ignores it.
+The included `render.yaml` blueprint defines the web service, a daily purge cron job and a monthly
+forecast + SMS cron job; you can also create those jobs by hand in Render.
 
 **What changes from local:** `DJANGO_DEBUG=0`, a real `DJANGO_SECRET_KEY`, hosts/CSRF origins for the Render
-domain, a Neon pooled `DATABASE_URL`, and `CRON_SECRET` if you use the daily retention endpoint.
+domain, a Neon pooled `DATABASE_URL`, `OTP_BACKEND=twilio`, the `TWILIO_*` settings (including callback URLs),
+`CRON_SECRET`, and optionally `ALERT_WEBHOOK_URL`.
 
 ### 17.1 Render web service settings
 
 | Setting | Value |
 |---|---|
 | Environment / language | Python 3 |
-| Build command | `pip install -r requirements.txt && python manage.py collectstatic --noinput` |
+| Build command | `pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate --noinput` |
 | Start command | `gunicorn nilamtech.wsgi:application` |
 | Health check path (optional) | `/` |
 | Auto-deploy | On, from the GitHub branch you deploy |
@@ -1055,8 +1094,13 @@ adds `RENDER_EXTERNAL_URL` to `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` automatic
 | `DJANGO_ALLOWED_HOSTS` | `nilamtech.onrender.com` plus any custom domain (comma-separated) |
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://nilamtech.onrender.com` plus any custom domain (comma-separated) |
 | `DATABASE_URL` | Neon **pooled** connection string, including `?sslmode=require` |
-| `CRON_SECRET` | random 32+ characters if you use the daily purge endpoint; keep it empty to disable the endpoint |
-| `TWILIO_*` | only needed where `send_alerts` runs (your PC or CI), not for the web service |
+| `CRON_SECRET` | random 32+ characters for the `/tasks/*` endpoints; keep it empty to disable them (404) |
+| `ALERT_WEBHOOK_URL` | optional Slack/Discord/HTTP endpoint for scheduled-task failure JSON alerts |
+| `OTP_BACKEND` | `twilio` in production (`console` only for local development) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | needed on the web service for OTP SMS and webhook signature checks, and in the monthly cron job for `send_alerts` |
+| `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM_NUMBER` | the sender for OTP and monthly SMS |
+| `TWILIO_STATUS_CALLBACK_URL` | `https://nilamtech.onrender.com/sms/status/` |
+| `TWILIO_INBOUND_WEBHOOK_URL` | `https://nilamtech.onrender.com/sms/inbound/` (also paste this into the Twilio number's inbound webhook setting) |
 
 Do **not** set the local `POSTGRES_*` variables on Render when `DATABASE_URL` is set. The build fails if
 `DJANGO_SECRET_KEY` is missing. Non-local database hosts default to `sslmode=require`, but keeping it in the
@@ -1088,31 +1132,37 @@ Neon URL is harmless and recommended.
 
 ### 17.4 Daily retention purge
 
-Render does not read `vercel.json`. Enforce the 50-day SMS retention in one of these ways:
+Enforce the 50-day SMS retention (and expired OTP/rate-limit cleanup) in one of these ways:
 
-- **Render Cron Job (or any external scheduler):** run the Django command directly against the same Neon
-  database and env vars, daily:
+- **Render Cron Job / `render.yaml` (recommended):** the blueprint's `nilamtech-purge` job runs
+  `python manage.py purge_expired_data` daily at 02:15 UTC. Running the command directly against the same Neon
+  database and env vars also works from any server or Task Scheduler:
   ```bash
   python manage.py purge_expired_data
   ```
   Use the web service's environment variables (`DATABASE_URL`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=0`).
-- **HTTP endpoint:** schedule a daily GET request to
+- **HTTP endpoint:** schedule a daily **POST** to
   `https://nilamtech.onrender.com/tasks/purge-expired-data/` with header
   `Authorization: Bearer <CRON_SECRET>`.
-  - Returns 404 when `CRON_SECRET` is empty (disabled) and 403 for a missing/wrong token.
+  - Returns 404 when `CRON_SECRET` is empty (disabled), 403 for a missing/wrong token, and 405 for GET.
   - Returns `{"ok": true, "output": [...]}` with counts only, never message contents.
-  - Only accepts GET.
+  - A failed command returns 500 with `{"ok": false, "error": ...}` and posts the error to `ALERT_WEBHOOK_URL`
+    if set.
 
 Check it by hand:
 
 ```powershell
-curl.exe -H "Authorization: Bearer <CRON_SECRET>" https://nilamtech.onrender.com/tasks/purge-expired-data/
+curl.exe -X POST -H "Authorization: Bearer <CRON_SECRET>" https://nilamtech.onrender.com/tasks/purge-expired-data/
 ```
+
+The same POST + Bearer pattern works for `/tasks/run-forecasts/`, `/tasks/send-alerts/` and `/tasks/monthly/`
+(runs `run_forecasts` then `send_alerts`). A timeout or failed command triggers the alert webhook.
 
 ### 17.5 Monthly data + SMS pipeline
 
 Upload new AgMarknet CSVs at `/staff/data/` and approve the batch, or put them in `data/raw/` locally. Then run
-from your PC against Neon (needs `requirements-pipeline.txt`):
+the pipeline from your PC against Neon (install `requirements.txt`, then set `DATABASE_URL` and
+`DJANGO_SECRET_KEY`):
 
 ```powershell
 $env:DATABASE_URL = "postgresql://...neon.tech/neondb?sslmode=require"
@@ -1124,5 +1174,8 @@ python manage.py send_alerts --dry-run
 python manage.py send_alerts
 ```
 
-The monthly pipeline is deliberately not part of the Render web service (it needs numpy/statsmodels/twilio and
-can run for minutes). Twilio env vars are only needed in the shell where `send_alerts` runs.
+The `render.yaml` blueprint also defines a monthly `nilamtech-monthly` cron job (03:00 UTC on the 1st) that runs
+`run_forecasts --workers 2 && send_alerts`; upload/approve new data first, or call `/tasks/monthly/` from your own
+scheduler. Twilio env vars are needed both on the web service (OTP SMS + webhooks) and where `send_alerts` runs.
+Configure `TWILIO_STATUS_CALLBACK_URL` (`https://<host>/sms/status/`) and the inbound webhook
+(`https://<host>/sms/inbound/`) in Twilio so delivery status and STOP replies reach the app.
