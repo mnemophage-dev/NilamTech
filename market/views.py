@@ -17,8 +17,7 @@ from django.views.generic import FormView, TemplateView
 from . import chatbot, localize, otp, ratelimit, sms
 from .alerts import post_alert
 from .districts import TN_DISTRICTS
-from .forms import (DataRequestForm, FarmerEditForm, FarmerRegistrationForm, OTPForm, PhoneStartForm,
-                    normalise_phone)
+from .forms import (DataRequestForm, FarmerEditForm, FarmerRegistrationForm, OTPForm, PhoneStartForm)
 from .models import (TERMS_VERSION, Crop, CropSoil, Farmer, ForecastRun, PhoneVerification, SMSLog)
 from .picks import STATE_LABEL, districts_with_forecasts, picks_for
 
@@ -479,16 +478,4 @@ def twilio_status(request):
     return HttpResponse(status=200)
 
 
-@csrf_exempt
-@require_POST
-def twilio_inbound(request):
-    """Twilio inbound SMS webhook: record STOP keywords as sms_consent=False."""
-    if not ratelimit.allow(request, "sms_webhook"):
-        return HttpResponse(status=429)
-    if not settings.TWILIO_AUTH_TOKEN or not sms.valid_twilio_request(request):
-        return HttpResponse(status=403)
-    phone = normalise_phone(request.POST.get("From", "").split(":")[-1])
-    body = (request.POST.get("Body") or "").strip().upper()
-    if phone and body in {"STOP", "STOPALL", "UNSUBSCRIBE", "CANCEL", "END", "QUIT"}:
-        Farmer.objects.filter(phone=phone).update(sms_consent=False)
-    return HttpResponse("<Response/>", content_type="text/xml")
+

@@ -115,8 +115,8 @@ The page never reveals whether a number is registered: an unknown number gets th
 verification page, but no SMS is sent. The stop and recover actions happen after the code is confirmed;
 deletion is carried out after 14 days by the daily purge command. Verified deletion leaves one
 `DeletionRecord` row (kind `farmer`, reason `self-service`, by empty, time) with no personal details. A recovery
-link is rejected once the 14 days have passed. A farmer can also reply **STOP** to any SMS; the Twilio inbound
-webhook (`/sms/inbound/`, signature-checked) then sets `sms_consent = false`.
+link is rejected once the 14 days have passed. SMS replies are not accepted; stopping SMS or deleting an
+account is done only through the website `/account/` form (or an Owner in the staff dashboard).
 
 Public forms, OTP screens, the assistant, staff sign-in and Twilio webhooks are rate-limited by the
 database-backed fixed window in `market/ratelimit.py` (limits in `settings.RATE_LIMITS`), so limits hold across
@@ -212,8 +212,9 @@ Deleting in the live database does **not** delete copies elsewhere. Handle them 
 - Passwords are hashed by Django; invite codes and MFA codes are never stored in plain text (only the invite
   hash and the TOTP secret are kept). Farmer SMS OTPs are stored only as an HMAC-SHA256 hash keyed by
   `DJANGO_SECRET_KEY`, with a 10-minute expiry, 5-attempt limit and single use.
-- Twilio status and inbound webhooks verify the `X-Twilio-Signature` header against `TWILIO_AUTH_TOKEN`; they are
-  closed (403) when no token is configured. Failure alerts for scheduled tasks are posted best-effort to
+- The Twilio delivery-status webhook verifies the `X-Twilio-Signature` header against `TWILIO_AUTH_TOKEN`; it is
+  closed (403) when no token is configured. There is no inbound SMS webhook (`/sms/inbound/` returns 404), so
+  replies cannot stop alerts or delete accounts. Failure alerts for scheduled tasks are posted best-effort to
   `ALERT_WEBHOOK_URL` and never contain farmer personal data beyond the task error text.
 - Residual risk: the TOTP secret is stored unencrypted in `staffprofile` so codes can be verified. Protect the
   database and backups with strong access control and encryption at rest. If the database is exposed, force
@@ -236,8 +237,8 @@ Deleting in the live database does **not** delete copies elsewhere. Handle them 
   `/tasks/send-alerts/`, `/tasks/monthly/`) behind the same Bearer token. Failed task runs, failed cron commands
   and failed SMS sends in `send_alerts` are reported best-effort to `ALERT_WEBHOOK_URL` if set (JSON with
   `task`/`error` and Slack/Discord-ready `text`/`content`).
-- Set `TWILIO_STATUS_CALLBACK_URL` to `https://<host>/sms/status/` and the inbound webhook to
-  `https://<host>/sms/inbound/` in Twilio so delivery status and STOP replies reach the app.
+- Set `TWILIO_STATUS_CALLBACK_URL` to `https://<host>/sms/status/` so delivery status reaches the app. Do not
+  configure an inbound SMS webhook; replies are not accepted and `/sms/inbound/` is disabled.
 - The hosted Neon database keeps its own backups/history beyond the 50-day window; configure Neon's history
   retention / backup policy according to your deletion commitments (section 7).
 

@@ -35,8 +35,6 @@ services:
         sync: false
       - key: TWILIO_STATUS_CALLBACK_URL
         value: https://nilamtech.onrender.com/sms/status/
-      - key: TWILIO_INBOUND_WEBHOOK_URL
-        value: https://nilamtech.onrender.com/sms/inbound/
 
   - type: cron
     name: nilamtech-purge

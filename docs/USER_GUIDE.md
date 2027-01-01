@@ -41,8 +41,8 @@ register again with it.
 
 **How do I stop messages or delete my data?** Open the **Stop SMS or delete your data** page on the website
 (`/account/`). Enter your registered mobile number, choose **Stop SMS alerts** or **Delete my account and all
-data**, tick the confirmation box and press **Apply**, then enter the 6-digit code we text you. You can also
-reply **STOP** to any message from us. Stopping SMS happens immediately after you confirm the code. Account
+data**, tick the confirmation box and press **Apply**, then enter the 6-digit code we text you. SMS replies are
+not accepted; use this website form. Stopping SMS happens immediately after you confirm the code. Account
 deletion stops SMS immediately and erases your data after **14 days**; during those 14 days you can cancel it
 with the recovery link shown after you apply or by choosing **Cancel a pending deletion** on the same page. You
 do not need to contact the NilamTech team.

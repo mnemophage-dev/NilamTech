@@ -33,7 +33,7 @@ website:
   choice; your mobile number stays the same.
 - **Stop SMS or delete your account:** open `/account/` (the **Stop SMS or delete your data** page), enter your
   registered mobile number, choose the action and tick the confirmation box, then enter the 6-digit code we text
-  you. You can also reply **STOP** to any message from us.
+  you. SMS replies are not accepted; use this website form to stop messages or delete your account.
 
 We send a 6-digit code by SMS to check that the number belongs to you before we act. Each code is valid for
 10 minutes and can be used once. We store only a keyed hash of the code, not the code itself, and delete expired

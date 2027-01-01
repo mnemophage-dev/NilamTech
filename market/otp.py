@@ -31,7 +31,7 @@ def hash_code(phone: str, purpose: str, code: str) -> str:
 
 
 def _message(code: str) -> str:
-    return f"NilamTech code {code}. Valid for 10 minutes. Do not share it. Reply STOP to stop messages."
+    return f"NilamTech code {code}. Valid for 10 minutes. Do not share it."
 
 
 def deliver(phone: str, code: str) -> bool:

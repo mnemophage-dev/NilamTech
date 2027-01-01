@@ -198,17 +198,18 @@ MESSAGES = {
               "Enter your registered mobile number and tick the confirmation box; we then text a 6-digit code "
               "to that number and you enter it to verify it is yours. Deleting stops SMS at once and erases "
               "the account after 14 days; you can cancel the deletion within 14 days using the recovery link or "
-              "the cancel option on that page. You can also reply STOP to any NilamTech SMS. SMS logs are "
-              "removed after 50 days (or when the account is deleted). A deletion record keeps only the date "
-              "and action.",
+              "the cancel option on that page. Stopping SMS and deleting accounts is done only through that "
+              "website form, not by replying to SMS. SMS logs are removed after 50 days (or when the account is "
+              "deleted). A deletion record keeps only the date and action.",
         "ta": "SMS நிறுத்த அல்லது கணக்கு மற்றும் தரவை நீக்க, இந்த இணையதளத்தில் /account/ படிவத்தைப் பயன்படுத்தவும். "
               "பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு உறுதிப்படுத்தல் பெட்டியைத் தேர்ந்தெடுக்கவும்; பிறகு அந்த "
               "எண்ணுக்கு 6 இலக்கக் குறியீட்டை SMS-ல் அனுப்புவோம், அது உங்களுடையதா என உறுதிப்படுத்த அதை உள்ளிடவும். "
               "நீக்கினால் உடனே SMS நிற்கும்; கணக்கு 14 நாட்களுக்குப் பிறகு அழிக்கப்படும். அந்த 14 நாட்களுக்குள் "
               "மீட்பு இணைப்பு அல்லது அந்தப் பக்கத்தில் ரத்து செய்யும் விருப்பத்தைப் பயன்படுத்தி நீக்கத்தை "
-              "ரத்து செய்யலாம். எந்த NilamTech SMS-க்கும் STOP என்றும் பதிலளிக்கலாம். SMS பதிவுகள் 50 "
-              "நாட்களுக்குப் பிறகு (அல்லது கணக்கு நீக்கப்பட்டதும்) நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் "
-              "தேதியும் செயலும் மட்டுமே இருக்கும்.",
+              "ரத்து செய்யலாம். SMS நிறுத்துவதும் கணக்கை நீக்குவதும் இந்த இணையதளப் படிவம் வழியாக மட்டுமே "
+              "செய்யப்படும்; SMS-க்கு பதிலளிப்பதன் மூலம் அல்ல. SMS பதிவுகள் 50 நாட்களுக்குப் பிறகு "
+              "(அல்லது கணக்கு நீக்கப்பட்டதும்) நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் தேதியும் செயலும் "
+              "மட்டுமே இருக்கும்.",
     },
     "contact": {
         "en": "This website does not list a phone number or email yet. This assistant is automated and cannot "

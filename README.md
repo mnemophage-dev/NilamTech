@@ -25,7 +25,7 @@ You can stop SMS alerts, edit your details, or delete your account and all your 
 - **Stop SMS or delete your account:** open `/account/`, enter your registered mobile number, choose **Stop SMS
   alerts** or **Delete my account and all data**, tick the confirmation box and press **Apply**, then enter the
   6-digit code we text you. You do not need to contact the NilamTech team.
-- **Reply STOP** to any message from NilamTech to stop SMS alerts.
+Stopping SMS and deleting accounts is done only through the website form above — SMS replies are not accepted.
 
 Stopping SMS happens as soon as you confirm the code. Deleting stops SMS immediately too, and your account is
 erased after **14 days**. During those 14 days you can cancel the deletion: use the recovery link shown after you

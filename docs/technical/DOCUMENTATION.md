@@ -150,7 +150,7 @@ nilamtech/
     |-- crop_profiles.py           sowing windows and soil suitability for each crop (loaded into 2 tables)
     |-- districts.py               the 38 Tamil Nadu districts + the different spellings AgMarknet uses
     |-- picks.py                   chooses which recommendations to show / text for a district and soil
-    |-- sms.py                     builds/sends SMS, appends STOP notice, validates Twilio webhook signatures
+    |-- sms.py                     builds/sends SMS, validates Twilio delivery-status webhook signatures
     |-- chatbot.py                 rule-based assistant answers (English/Tamil)
     |-- management/commands/       import_market_data, run_forecasts, send_alerts,
     |                              reset_market_data, seed_crop_profiles, create_first_admin,
@@ -186,7 +186,6 @@ Settings are read from `.env` (loaded in `nilamtech/settings.py`). Never share t
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio login (also used to validate webhook signatures) | empty |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM_NUMBER` | the sender; the service SID is preferred | empty |
 | `TWILIO_STATUS_CALLBACK_URL` | public URL for Twilio delivery-status callbacks (`https://<host>/sms/status/`); set as the SMS status callback | empty |
-| `TWILIO_INBOUND_WEBHOOK_URL` | documented public URL for inbound messages (`https://<host>/sms/inbound/`); configure it in the Twilio console | empty in `.env`, set in Render |
 
 Other settings in `nilamtech/settings.py`: `OTP_EXPIRY_SECONDS` (600), `OTP_MAX_ATTEMPTS` (5), `RATE_LIMITS`
 (scopes `account`, `register`, `edit`, `assistant`, `staff_login`, `sms_webhook` as `(max, seconds)` tuples),
@@ -501,7 +500,7 @@ arrival forecast exists for that crop; it does not change the gain threshold.
 | `/credits/` | `CreditsView` | `credits.html` (standalone, no site header or footer) |
 | `/assistant/` | `AssistantView` | `assistant.html` — rule-based helper (GET `?q=` works without JS; POST also answers the chat widget as JSON) |
 | `/tasks/purge-expired-data/`, `/tasks/run-forecasts/`, `/tasks/send-alerts/`, `/tasks/monthly/` | task views in `views.py` | POST-only, `Authorization: Bearer <CRON_SECRET>`; JSON `{"ok", "output"}`; failures return 500 and call `ALERT_WEBHOOK_URL` if set |
-| `/sms/status/`, `/sms/inbound/` | `twilio_status`, `twilio_inbound` | POST-only Twilio webhooks, `X-Twilio-Signature` validated against `TWILIO_AUTH_TOKEN`; status updates `SMSLog`, inbound STOP sets `sms_consent=False` |
+| `/sms/status/` | `twilio_status` | POST-only Twilio delivery-status webhook, `X-Twilio-Signature` validated against `TWILIO_AUTH_TOKEN`; updates `SMSLog`. Inbound SMS replies are not accepted (`/sms/inbound/` does not exist) |
 | `/staff/login/` | `staff.sign_in` | `staff.html` (staff page `login`) — email + password + authenticator code, any browser; IP rate-limited |
 | `/staff/forgot/` | `staff.forgot_password` | `staff.html` (`forgot`) — self-service password reset with email + current authenticator code + new password |
 | `/staff/join/` | `staff.join` | `staff.html` (`join`) — create an admin account with a single-use invite code |
@@ -618,13 +617,13 @@ python manage.py send_alerts               # really sends (needs Twilio keys in 
   English text avoids the rupee sign so it stays in cheap GSM-7 encoding; Tamil is sent as UCS-2
   (more characters per segment cost).
 - To change wording, edit `build_message()` in `sms.py`. Have the Tamil reviewed by a native
-  speaker. Every message ends with `" Reply STOP to stop SMS."`; `send_sms()` also passes
+  speaker. Messages do not ask for SMS replies; `send_sms()` also passes
   `TWILIO_STATUS_CALLBACK_URL` as the status callback when configured.
-- **Delivery status and STOP replies:** `/sms/status/` (Twilio status callback) updates `SMSLog.status`/`error`
-  from `MessageSid`; `/sms/inbound/` treats STOP/STOPALL/UNSUBSCRIBE/CANCEL/END/QUIT (and Tamil equivalents if
-  configured by Twilio) as a request to set `sms_consent = False`. Both are POST-only, validate the Twilio
-  signature (`X-Twilio-Signature`) with `TWILIO_AUTH_TOKEN` (`sms.valid_twilio_request`), and are closed (403)
-  when no token is set. They are rate-limited per IP.
+- **Delivery status:** `/sms/status/` (Twilio status callback) updates `SMSLog.status`/`error` from
+  `MessageSid`. It is POST-only, validates the Twilio signature (`X-Twilio-Signature`) with `TWILIO_AUTH_TOKEN`
+  (`sms.valid_twilio_request`), is closed (403) when no token is set and is rate-limited per IP. There is no
+  inbound SMS webhook: SMS replies cannot stop alerts or delete accounts; those actions happen only through
+  `/account/` on the website (or an Owner in the staff dashboard).
 - **Scheduling:** use the included `render.yaml` (Render Cron Jobs call the commands directly) or any external
   scheduler. The HTTP task endpoints are POST-only with `Authorization: Bearer <CRON_SECRET>`:
   `/tasks/purge-expired-data/`, `/tasks/run-forecasts/`, `/tasks/send-alerts/`, and `/tasks/monthly/`
@@ -1106,7 +1105,6 @@ adds `RENDER_EXTERNAL_URL` to `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` automatic
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | needed on the web service for OTP SMS and webhook signature checks, and in the monthly cron job for `send_alerts` |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM_NUMBER` | the sender for OTP and monthly SMS |
 | `TWILIO_STATUS_CALLBACK_URL` | `https://nilamtech.onrender.com/sms/status/` |
-| `TWILIO_INBOUND_WEBHOOK_URL` | `https://nilamtech.onrender.com/sms/inbound/` (also paste this into the Twilio number's inbound webhook setting) |
 
 Do **not** set the local `POSTGRES_*` variables on Render when `DATABASE_URL` is set. The build fails if
 `DJANGO_SECRET_KEY` is missing. Non-local database hosts default to `sslmode=require`, but keeping it in the
@@ -1183,5 +1181,5 @@ python manage.py send_alerts
 The `render.yaml` blueprint also defines a monthly `nilamtech-monthly` cron job (03:00 UTC on the 1st) that runs
 `run_forecasts --workers 2 && send_alerts`; upload/approve new data first, or call `/tasks/monthly/` from your own
 scheduler. Twilio env vars are needed both on the web service (OTP SMS + webhooks) and where `send_alerts` runs.
-Configure `TWILIO_STATUS_CALLBACK_URL` (`https://<host>/sms/status/`) and the inbound webhook
-(`https://<host>/sms/inbound/`) in Twilio so delivery status and STOP replies reach the app.
+Configure `TWILIO_STATUS_CALLBACK_URL` (`https://<host>/sms/status/`) in Twilio so delivery status reaches the
+app. Do not configure an inbound SMS webhook; replies are not accepted and `/sms/inbound/` is disabled.

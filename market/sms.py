@@ -26,7 +26,7 @@ def build_message(farmer, recs, area=""):
         more = [f"{(r.crop.display_name_ta or r.crop.display_name)} ({r.gain_pct:+.0f}%)" for r in recs[1:]]
         if more:
             msg += " மேலும்: " + ", ".join(more)
-        return msg + " Reply STOP to stop SMS."
+        return msg
 
     msg = (f"NilamTech ({where}): Plant {top.crop.display_name} in {_month(top.sow_month, lang)}, "
            f"harvest ~{_month(top.harvest_month, lang)}. Expected price Rs {top.expected_price:,.0f}/quintal "
@@ -34,7 +34,7 @@ def build_message(farmer, recs, area=""):
     more = [f"{r.crop.display_name} ({r.gain_pct:+.0f}%)" for r in recs[1:]]
     if more:
         msg += " Also good: " + ", ".join(more) + "."
-    return msg + " Reply STOP to stop SMS."
+    return msg
 
 
 def send_sms(to: str, body: str):

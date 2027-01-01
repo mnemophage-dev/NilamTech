@@ -35,5 +35,4 @@ urlpatterns = [
     path("tasks/send-alerts/", views.send_alerts_task, name="send_alerts_task"),
     path("tasks/monthly/", views.monthly_task, name="monthly_task"),
     path("sms/status/", views.twilio_status, name="twilio_status"),
-    path("sms/inbound/", views.twilio_inbound, name="twilio_inbound"),
 ]

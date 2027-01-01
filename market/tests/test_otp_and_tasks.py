@@ -209,19 +209,11 @@ class TwilioWebhookTests(TestCase):
                                          twilio_sid="SM123", status="queued")
 
     @override_settings(TWILIO_AUTH_TOKEN="token")
-    def test_real_twilio_signature_is_checked(self):
-        from twilio.request_validator import RequestValidator
-        url = "http://testserver/sms/inbound/"
-        params = {"From": "+919876543210", "Body": "STOP"}
-        signature = RequestValidator("token").compute_signature(url, params)
-        bad = self.client.post("/sms/inbound/", params, HTTP_X_TWILIO_SIGNATURE="invalid")
-        self.assertEqual(bad.status_code, 403)
+    def test_inbound_sms_webhook_is_disabled(self):
+        r = self.client.post("/sms/inbound/", {"From": "+919876543210", "Body": "STOP"})
+        self.assertEqual(r.status_code, 404)
         self.farmer.refresh_from_db()
         self.assertTrue(self.farmer.sms_consent)
-        ok = self.client.post("/sms/inbound/", params, HTTP_X_TWILIO_SIGNATURE=signature)
-        self.assertEqual(ok.status_code, 200)
-        self.farmer.refresh_from_db()
-        self.assertFalse(self.farmer.sms_consent)
 
     @override_settings(TWILIO_AUTH_TOKEN="token")
     @mock.patch("market.sms.valid_twilio_request", return_value=True)
@@ -232,22 +224,13 @@ class TwilioWebhookTests(TestCase):
         self.assertEqual(self.log.status, "delivered")
 
     @override_settings(TWILIO_AUTH_TOKEN="token")
-    @mock.patch("market.sms.valid_twilio_request", return_value=True)
-    def test_inbound_stop_disables_sms_consent(self, _valid):
-        r = self.client.post("/sms/inbound/", {"From": "+919876543210", "Body": "STOP"})
-        self.assertEqual(r.status_code, 200)
-        self.farmer.refresh_from_db()
-        self.assertFalse(self.farmer.sms_consent)
-
-    @override_settings(TWILIO_AUTH_TOKEN="token")
     @mock.patch("market.sms.valid_twilio_request", return_value=False)
     def test_unsigned_webhook_is_rejected(self, _invalid):
         self.assertEqual(self.client.post("/sms/status/", {"MessageSid": "SM123"}).status_code, 403)
-        self.assertEqual(self.client.post("/sms/inbound/", {"From": "+919876543210", "Body": "STOP"}).status_code, 403)
 
     @override_settings(TWILIO_AUTH_TOKEN="")
     def test_webhook_is_closed_without_a_token(self):
-        self.assertEqual(self.client.post("/sms/inbound/", {"From": "+919876543210", "Body": "STOP"}).status_code, 403)
+        self.assertEqual(self.client.post("/sms/status/", {"MessageSid": "SM123"}).status_code, 403)
 
 
 class PurgeExpiredVerificationTests(TestCase):
@@ -271,13 +254,14 @@ class PurgeExpiredVerificationTests(TestCase):
 
 
 class SmsContentTests(TestCase):
-    def test_sms_includes_a_stop_instruction(self):
+    def test_sms_does_not_ask_for_replies(self):
         crop = Crop.objects.create(name="Ragi(Finger Millet)", display_name="Ragi", avg_growth_days=110)
         farmer = Farmer.objects.create(name="Ravi", phone="+919876543210", language="en")
         rec = mock.Mock(crop=crop, sow_month=date(2027, 2, 1), harvest_month=date(2027, 6, 1),
                         expected_price=3000, gain_pct=10.0)
         body = build_message(farmer, [rec], "Salem")
-        self.assertIn("Reply STOP to stop SMS.", body)
+        self.assertNotIn("STOP", body)
+        self.assertNotIn("Reply", body)
 
 
 class RecommendationUncertaintyTests(TestCase):
