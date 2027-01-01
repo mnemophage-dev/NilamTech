@@ -568,6 +568,11 @@ table.picks tbody tr:nth-child(even) { background: var(--light); }
 .photo-slot span { font-weight: 700; }
 .photo-slot--wide { aspect-ratio: 21 / 7; min-height: 160px; }
 .photo-slot img { width: 100%; height: 100%; object-fit: cover; }
+.photo-slot--filled { display: block; aspect-ratio: auto; min-height: 0; padding: 0; border: 0; background: none; }
+.photo-slot--filled img { display: block; aspect-ratio: 4 / 3; height: auto; border-radius: 6px; }
+.photo-slot--filled.photo-slot--wide img { aspect-ratio: 21 / 7; min-height: 160px; }
+@media (max-width: 760px) { .photo-slot--filled.photo-slot--wide img { aspect-ratio: 16 / 9; min-height: 0; } }
+.photo-slot--filled figcaption { margin-top: .35rem; }
 .photo-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
 
 /* ---------- language slider ---------- */
@@ -822,7 +827,7 @@ html[data-contrast="high"] .staffnav a { color: var(--hc-fg) !important; text-de
 html[data-contrast="high"] .staffnav a:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
 html[data-contrast="high"] .staffnav__who { color: var(--hc-fg) !important; }
 html[data-contrast="high"] .staffcode { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px dashed var(--hc-fg) !important; }
-html[data-contrast="high"] .photo-slot { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px dashed var(--hc-fg) !important; }
+html[data-contrast="high"] .photo-slot:not(.photo-slot--filled) { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px dashed var(--hc-fg) !important; }
 html[data-contrast="high"] .toc a, html[data-contrast="high"] .assistant-suggestions a { color: var(--hc-fg) !important; text-decoration: underline !important; border: 2px solid var(--hc-fg) !important; }
 html[data-contrast="high"] .toc a:hover, html[data-contrast="high"] .assistant-suggestions a:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
 

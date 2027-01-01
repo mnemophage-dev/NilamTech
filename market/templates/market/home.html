@@ -72,7 +72,7 @@
   </div>
 </section>
 
-<div class="container"><figure class="photo-slot photo-slot--wide"><span>Photo placeholder</span><figcaption>Paddy fields in Tamil Nadu</figcaption></figure></div>
+<div class="container"><figure class="photo-slot photo-slot--filled photo-slot--wide"><img src="{% static 'market/img/paddy-fields.jpg' %}" alt="Paddy fields in Tamil Nadu" loading="lazy"><figcaption>Paddy fields in Tamil Nadu</figcaption></figure></div>
 
 <section class="principle" aria-label="The idea behind NilamTech">
   <div class="container principle__inner">
@@ -158,9 +158,9 @@
 </div></section>
 
 <section class="section" aria-label="Photos"><div class="container photo-row">
-  <figure class="photo-slot "><span>Photo placeholder</span><figcaption>Farmers at work</figcaption></figure>
-  <figure class="photo-slot "><span>Photo placeholder</span><figcaption>A local mandi</figcaption></figure>
-  <figure class="photo-slot "><span>Photo placeholder</span><figcaption>Millet harvest</figcaption></figure>
+  <figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/farmer.jpg' %}" alt="Farmers at work" loading="lazy"><figcaption>Farmers at work</figcaption></figure>
+  <figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/mandi.jpg' %}" alt="A local mandi" loading="lazy"><figcaption>A local mandi</figcaption></figure>
+  <figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/millet-harvest.jpg' %}" alt="Millet harvest" loading="lazy"><figcaption>Millet harvest</figcaption></figure>
 </div></section>
 
 <section class="section section--light" id="crops"><div class="container">
@@ -170,7 +170,7 @@
   <ul class="crop-index">
     {% for c in crops %}
     <li class="crop-entry">
-      <figure class="photo-slot "><span>Photo placeholder</span><figcaption>Crop photo</figcaption></figure>
+      {% if "Paddy" in c.name %}<figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/paddy.jpg' %}" alt="{{ c.display_name }}" loading="lazy"></figure>{% elif "Ragi" in c.name %}<figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/ragi.jpg' %}" alt="{{ c.display_name }}" loading="lazy"></figure>{% elif "Maize" in c.name or c.name == "Sweet Corn" %}<figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/maize.jpg' %}" alt="{{ c.display_name }}" loading="lazy"></figure>{% elif "Cumbu" in c.name %}<figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/bajra.jpg' %}" alt="{{ c.display_name }}" loading="lazy"></figure>{% elif "Jowar" in c.name %}<figure class="photo-slot photo-slot--filled"><img src="{% static 'market/img/millet-harvest.jpg' %}" alt="{{ c.display_name }}" loading="lazy"></figure>{% else %}<figure class="photo-slot "><span>Photo placeholder</span><figcaption>Crop photo</figcaption></figure>{% endif %}
       <div class="crop-entry__head">
         <h3>{{ c.display_name }}</h3>
         <p class="ta"{% if c.display_name_ta %} lang="ta"{% endif %}>{{ c.display_name_ta|default:"&nbsp;" }}</p>
