@@ -8,6 +8,20 @@
     get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   };
+  var TA = document.documentElement.lang === "ta";
+  var TXT = TA ? {
+    checking: "சரிபார்க்கிறது…", noAnswer: "பதில் கிடைக்கவில்லை.",
+    chatError: "மன்னிக்கவும், உதவியாளரை அணுக முடியவில்லை. மீண்டும் முயற்சிக்கவும் அல்லது உதவியாளர் பக்கத்தைத் திறக்கவும்.",
+    name: "பெயர்", mobile: "கைபேசி", smsLang: "SMS மொழி", district: "மாவட்டம்", land: "நிலம்",
+    soil: "மண்", water: "நீர்", crops: "பயிர்கள்", allCrops: "நாங்கள் கணிக்கும் அனைத்துப் பயிர்களும்",
+    registering: "பதிவு செய்கிறது…"
+  } : {
+    checking: "Checking\u2026", noAnswer: "No answer was returned.",
+    chatError: "Sorry, I could not reach the assistant. Please try again, or open the assistant page from the footer.",
+    name: "Name", mobile: "Mobile", smsLang: "SMS language", district: "District", land: "Land",
+    soil: "Soil", water: "Water", crops: "Crops", allCrops: "All crops we cover",
+    registering: "Registering\u2026"
+  };
 
   /* ---- display preferences: dark mode, high contrast ----
      The inline script in base.html applies the saved choice before first paint; this block wires the buttons
@@ -143,19 +157,19 @@
       if (!text || chatBusy) return;
       chatBusy = true; chatInput.value = "";
       addChatMsg("user", text);
-      var pending = addChatMsg("bot", "Checking\u2026"); pending.classList.add("is-typing");
+      var pending = addChatMsg("bot", TXT.checking); pending.classList.add("is-typing");
       var fd = new FormData(chatForm); fd.set("message", text);
       fetch(chatForm.action, { method: "POST", body: fd, credentials: "same-origin",
                                headers: { "X-Requested-With": "XMLHttpRequest" } })
         .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
         .then(function (data) {
           pending.remove();
-          var msg = addChatMsg("bot", data.reply || "No answer was returned.");
+          var msg = addChatMsg("bot", data.reply || TXT.noAnswer);
           addChatLinks(msg, data.links); setChatChips(data.suggestions);
         })
         .catch(function () {
           pending.remove();
-          addChatMsg("bot", "Sorry, I could not reach the assistant. Please try again, or open the assistant page from the footer.");
+          addChatMsg("bot", TXT.chatError);
         })
         .then(function () { chatBusy = false; if (!chatPanel.hidden) chatInput.focus(); });
     }
@@ -189,11 +203,11 @@
     function fillReview() {
       var crops = $$("[name=crops_of_interest]:checked", form).map(function (c) { return c.parentNode.textContent.trim(); });
       var rows = [
-        ["Name", label("name")], ["Mobile", label("phone")], ["SMS language", label("language")],
-        ["District", label("district") + ($("[name=village]", form).value ? ", " + $("[name=village]", form).value : "")],
-        ["Land", label("land_area") + " " + label("land_unit").toLowerCase()],
-        ["Soil", label("soil_type")], ["Water", label("irrigation")],
-        ["Crops", crops.length ? crops.join(", ") : "All crops we cover"]
+        [TXT.name, label("name")], [TXT.mobile, label("phone")], [TXT.smsLang, label("language")],
+        [TXT.district, label("district") + ($("[name=village]", form).value ? ", " + $("[name=village]", form).value : "")],
+        [TXT.land, label("land_area") + " " + label("land_unit").toLowerCase()],
+        [TXT.soil, label("soil_type")], [TXT.water, label("irrigation")],
+        [TXT.crops, crops.length ? crops.join(", ") : TXT.allCrops]
       ];
       var dl = $("[data-review]", form); dl.innerHTML = "";
       rows.forEach(function (r) {
@@ -232,7 +246,7 @@
           e.preventDefault(); show(i, i < cur ? -1 : 1, true); stepValid(i, true); return;
         }
       }
-      submit.disabled = true; submit.textContent = "Registering\u2026";
+      submit.disabled = true; submit.textContent = TXT.registering;
     });
     $$(".agree input", form).forEach(function (c) {
       c.addEventListener("change", function () { c.closest(".agree").classList.remove("has-error"); });

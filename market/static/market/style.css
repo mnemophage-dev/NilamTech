@@ -441,6 +441,7 @@ html:not(.js) [data-next], html:not(.js) [data-prev] { display: none; }
 .bare h1 { font-size: 1.6rem; }
 .bare p { color: var(--ink); }
 .bare .small { font-size: .85rem; color: var(--muted); }
+.bare .credits-lang { font-size: .85rem; text-align: right; }
 
 /* ---------- display options: dark mode, high contrast ----------
    Priority when combined: high contrast > dark. */
@@ -626,10 +627,12 @@ table.picks tbody tr:nth-child(even) { background: var(--light); }
 .photo-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; }
 
 /* ---------- language slider ---------- */
-.lang-switch { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0; border: 0; background: none; color: #fff; font: 700 .85rem var(--font-body); cursor: pointer; }
+.lang-switch { display: inline-flex; align-items: center; gap: .45rem; min-height: 40px; padding: 0 .2rem; border: 0; border-radius: 6px; background: none; color: #fff; font: 700 .85rem var(--font-body); cursor: pointer; text-decoration: none; }
+.lang-switch:hover { color: var(--gold); }
+.lang-switch:focus-visible { outline-color: var(--gold); }
 .lang-switch i { position: relative; width: 44px; height: 24px; border-radius: 12px; background: var(--gold); }
 .lang-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #10251a; transition: transform .2s; }
-.lang-switch[aria-checked="true"] i::after { transform: translateX(20px); }
+.lang-switch--ta i::after { transform: translateX(20px); }
 @media (prefers-reduced-motion: reduce) { .lang-switch i::after { transition: none; } }
 
 /* ---------- phones ---------- */

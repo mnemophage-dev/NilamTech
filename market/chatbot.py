@@ -9,6 +9,7 @@ Privacy: replies never include farmer names, phone numbers or other personal dat
 import re
 from urllib.parse import urlencode
 
+from . import localize
 from .districts import ALIASES, TN_DISTRICTS
 from .models import Crop, CropSoil, ForecastRun
 from .picks import STATE_LABEL, picks_for
@@ -78,12 +79,12 @@ MESSAGES = {
               "1. About you — name, mobile number, SMS language.\n"
               "2. Your land — district, village (optional), land size, soil, water, crops (optional).\n"
               "3. Terms — read, tick both boxes, press Register.\n"
-              "No app or OTP needed. Ask me about any step or field.",
+              "No app needed — we text a 6-digit code to confirm your number.",
         "ta": "பதிவு இலவசம்; /register/ இல் சுமார் 2 நிமிடங்களில் முடியும்.\n"
               "1. உங்களைப் பற்றி — பெயர், மொபைல் எண், SMS மொழி.\n"
               "2. உங்கள் நிலம் — மாவட்டம், கிராமம் (விருப்பம்), நில அளவு, மண், நீர், பயிர்கள் (விருப்பம்).\n"
-              "3. விதிமுறைகள் — படித்து, இரண்டு பெட்டிகளையும் டிக் செய்து Register அழுத்தவும்.\n"
-              "ஆப் அல்லது OTP தேவையில்லை.",
+              "3. விதிமுறைகள் — படித்து, இரண்டு பெட்டிகளையும் டிக் செய்து பதிவு செய்யவும்.\n"
+              "ஆப் தேவையில்லை — உங்கள் எண்ணை உறுதிப்படுத்த 6 இலக்கக் குறியீட்டை SMS-ல் அனுப்புவோம்.",
     },
     "register_step1": {
         "en": "Step 1 — About you:\n"
@@ -150,7 +151,7 @@ MESSAGES = {
         "en": "Step 2 — soil type: red, black, alluvial (river), sandy, clay/loam or laterite. "
               "If unsure, choose \"Not sure\". It is used only to rank crop picks.",
         "ta": "படி 2 — மண் வகை: செம்மண், கருமண், வண்டல் (ஆறு), மணல், களிமண்/லோம் அல்லது செங்கல் மண். "
-              "தெரியவில்லையென்றால் \"Not sure\" தேர்ந்தெடுக்கவும். இது பயிர் பரிந்துரைக்கு மட்டுமே.",
+              "தெரியவில்லையென்றால் \"தெரியவில்லை\" தேர்ந்தெடுக்கவும். இது பயிர் பரிந்துரைக்கு மட்டுமே.",
     },
     "register_irrigation": {
         "en": "Step 2 — main water source: canal/river, borewell, open well, tank/pond, rain only, or more "
@@ -178,18 +179,19 @@ MESSAGES = {
         "en": "After pressing Register we text a 6-digit code to your number. Enter it on the confirmation page "
               "to confirm your number. Then we text you about once a month after each forecast update, in your "
               "chosen language.",
-        "ta": "Register அழுத்திய பிறகு உறுதிப்படுத்தல் பக்கம் தெரியும். OTP அல்லது ஆப் தேவையில்லை. "
-              "மாதத்திற்கு ஒருமுறை முன்னறிவிப்பு புதுப்பிப்புக்குப் பிறகு, நீங்கள் தேர்ந்தெடுத்த மொழியில் "
-              "SMS அனுப்புவோம்.",
+        "ta": "பதிவு செய்த பிறகு உங்கள் எண்ணுக்கு 6 இலக்கக் குறியீட்டை SMS-ல் அனுப்புவோம். உறுதிப்படுத்தல் "
+              "பக்கத்தில் அதை உள்ளிடவும். பிறகு ஒவ்வொரு முன்னறிவிப்பு புதுப்பிப்புக்குப் பிறகும், நீங்கள் "
+              "தேர்ந்தெடுத்த மொழியில் மாதத்திற்கு சுமார் ஒருமுறை SMS அனுப்புவோம்.",
     },
     "account_edit": {
         "en": "This assistant cannot look up or change accounts. To update your details, open /account/edit/ "
               "on this website, enter your registered mobile number and confirm the 6-digit code we text you. "
               "If your number is already registered, registering again with the same number and confirming the "
               "code updates your details. You can also contact the NilamTech team with your registered number.",
-        "ta": "இந்த உதவியாளரால் கணக்கைப் பார்க்கவோ மாற்றவோ முடியாது. எண் அல்லது விவரங்களை மாற்ற, அல்லது எண் "
-              "ஏற்கனவே பதிவு செய்யப்பட்டிருந்தால், நிலம்டெக் குழுவைத் தொடர்பு கொள்ளவும். "
-              "பதிவு செய்த மொபைல் எண்ணைக் குறிப்பிடுங்கள்; கடவுச்சொல் அல்லது OTP அனுப்ப வேண்டாம்.",
+        "ta": "இந்த உதவியாளரால் கணக்கைப் பார்க்கவோ மாற்றவோ முடியாது. விவரங்களை மாற்ற இந்த இணையதளத்தில் "
+              "/account/edit/ பக்கத்தைத் திறந்து, பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு, அனுப்பப்படும் 6 இலக்கக் "
+              "குறியீட்டை உறுதிப்படுத்தவும். ஏற்கனவே பதிவு செய்த எண்ணுடன் மீண்டும் பதிவு செய்து குறியீட்டை "
+              "உறுதிப்படுத்தினாலும் விவரங்கள் புதுப்பிக்கப்படும். NilamTech குழுவைத் தொடர்பு கொள்ளவும்.",
     },
     "privacy": {
         "en": "Use the form at /account/ on this website to stop SMS or delete your account and data. "
@@ -200,11 +202,13 @@ MESSAGES = {
               "removed after 50 days (or when the account is deleted). A deletion record keeps only the date "
               "and action.",
         "ta": "SMS நிறுத்த அல்லது கணக்கு மற்றும் தரவை நீக்க, இந்த இணையதளத்தில் /account/ படிவத்தைப் பயன்படுத்தவும். "
-              "பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு உறுதிப்படுத்தல் பெட்டியைத் தேர்ந்தெடுக்கவும்; குழுவைத் தொடர்பு "
-              "கொள்ள வேண்டாம். நீக்கினால் உடனே SMS நிற்கும்; கணக்கு 14 நாட்களுக்குப் பிறகு அழிக்கப்படும். அந்த 14 "
-              "நாட்களுக்குள் மீட்பு இணைப்பு அல்லது படிவத்தில் ரத்து செய்யும் விருப்பத்தைப் பயன்படுத்தி நீக்கத்தை "
-              "ரத்து செய்யலாம். OTP இல்லாததால் உரிமையைச் சரிபார்க்க முடியாது. SMS பதிவுகள் 50 நாட்களுக்குப் பிறகு "
-              "நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் தேதியும் செயலும் மட்டுமே இருக்கும்.",
+              "பதிவு செய்த மொபைல் எண்ணை உள்ளிட்டு உறுதிப்படுத்தல் பெட்டியைத் தேர்ந்தெடுக்கவும்; பிறகு அந்த "
+              "எண்ணுக்கு 6 இலக்கக் குறியீட்டை SMS-ல் அனுப்புவோம், அது உங்களுடையதா என உறுதிப்படுத்த அதை உள்ளிடவும். "
+              "நீக்கினால் உடனே SMS நிற்கும்; கணக்கு 14 நாட்களுக்குப் பிறகு அழிக்கப்படும். அந்த 14 நாட்களுக்குள் "
+              "மீட்பு இணைப்பு அல்லது அந்தப் பக்கத்தில் ரத்து செய்யும் விருப்பத்தைப் பயன்படுத்தி நீக்கத்தை "
+              "ரத்து செய்யலாம். எந்த NilamTech SMS-க்கும் STOP என்றும் பதிலளிக்கலாம். SMS பதிவுகள் 50 "
+              "நாட்களுக்குப் பிறகு (அல்லது கணக்கு நீக்கப்பட்டதும்) நீக்கப்படும். நீக்கப்பட்டதற்கான பதிவில் "
+              "தேதியும் செயலும் மட்டுமே இருக்கும்.",
     },
     "contact": {
         "en": "This website does not list a phone number or email yet. This assistant is automated and cannot "
@@ -223,8 +227,10 @@ MESSAGES = {
               "price range and the statewide arrivals signal. Forecasts are estimates, not guarantees - "
               "weather, pests and policy can change prices.",
         "ta": "NilamTech கடந்த AgMarknet மண்டி விலைகளில் ARIMA மாதிரியைப் பொருத்தி, அறுவடைக் கால விலையை "
-              "முன்னறிவிக்கிறது. 12 மாத சராசரியை விட குறைந்தது 5% அதிக விலை எதிர்பார்க்கும் பயிர்களை மட்டும் "
-              "வைக்கிறது. இவை மதிப்பீடுகள் மட்டுமே, உத்தரவாதம் அல்ல.",
+              "முன்னறிவிக்கிறது. பருவகால அடிப்படை விலையை விட குறைந்தது 5% அதிக விலை எதிர்பார்க்கும் பயிர்களை "
+              "மட்டும் வைக்கிறது; ஒவ்வொரு பரிந்துரையும் 80% விலை வரம்பையும் மாநில வரத்து சமிக்ஞையையும் "
+              "காட்டும். இவை மதிப்பீடுகள் மட்டுமே, உத்தரவாதம் அல்ல — வானிலை, பூச்சிகள், கொள்கை மாற்றங்கள் "
+              "விலையை மாற்றலாம்.",
     },
     "fallback": {
         "en": "Sorry, I did not understand that. Type \"help\" to see what I can answer, or try \"how to "
@@ -252,9 +258,13 @@ def _msg(intent: str, lang: str) -> str:
 def _result(reply: str, intent: str, suggestions=None, links=None, lang: str = "en"):
     if suggestions is None:
         suggestions = TA_SUGGESTIONS if lang == "ta" else DEFAULT_SUGGESTIONS
+    items = []
+    for suggestion in suggestions:
+        items.append(localize.tr(suggestion, lang) if lang == "ta" else suggestion)
     return {"reply": reply, "intent": intent,
-            "suggestions": list(suggestions),
-            "links": [{"label": label, "url": url} for label, url in (links or [])]}
+            "suggestions": items,
+            "links": [{"label": localize.tr(label, lang) if lang == "ta" else label, "url": url}
+                      for label, url in (links or [])]}
 
 
 def welcome(lang: str = "en"):
@@ -309,11 +319,15 @@ def _picks_answer(text: str, lang: str = "en"):
     where = area or STATE_LABEL
     lines = []
     if lang == "ta":
+        district_ta = localize.tr(district, lang) if district else ""
+        where_ta = localize.tr(where, lang)
+        soil_ta = localize.tr(soil_label, lang) if soil_label else ""
+        fit_ta = {"best": "சிறந்தது", "suitable": "பொருத்தமானது"}
         if district and area != district:
-            lines.append(f"{district} க்கு போதுமான உள்ளூர் தரவு இல்லை; இவை {STATE_LABEL} பரிந்துரைகள்.")
+            lines.append(f"{district_ta} க்கு போதுமான உள்ளூர் தரவு இல்லை; இவை {localize.tr(STATE_LABEL, lang)} பரிந்துரைகள்.")
         else:
-            lines.append(f"சமீபத்திய முன்னறிவிப்பு ({run.data_through:%m/%Y}) — {where}"
-                         + (f", {soil_label}" if soil_label else "") + ":")
+            lines.append(f"சமீபத்திய முன்னறிவிப்பு ({run.data_through:%m/%Y}) — {where_ta}"
+                         + (f", {soil_ta}" if soil_ta else "") + ":")
         if not picks:
             lines.append("இப்போது 5% எதிர்பார்க்கும் அளவுக்கு எந்தப் பயிரும் இல்லை. வேறு மண் அல்லது அடுத்த "
                          "மாதப் புதுப்பிப்பை முயற்சிக்கவும்.")
@@ -324,8 +338,8 @@ def _picks_answer(text: str, lang: str = "en"):
                 line = (f"- {_crop_label(rec.crop, lang)}: {rec.sow_month:%m/%Y} விதைக்கவும், "
                         f"{rec.harvest_month:%m/%Y} அறுவடை; எதிர்பார்க்கும் விலை ₹{rec.expected_price:,.0f}/"
                         f"குவின்டால் ({rec.gain_pct:+.0f}%)")
-                if soil_label and p["fit"]:
-                    line += f" ({soil_label}: {p['fit']})"
+                if soil_ta and p["fit"]:
+                    line += f" ({soil_ta}: {fit_ta.get(p['fit'], p['fit'])})"
                 lines.append(line + ".")
             lines.append("இவை புள்ளிவிவர மதிப்பீடுகள், உத்தரவாதம் அல்ல. உங்கள் உள்ளூர் மண்டி விலையைச் சரிபார்க்கவும்.")
             suggestions = TA_SUGGESTIONS
@@ -368,9 +382,9 @@ def _crop_answer(crop, crops, lang: str = "en"):
     seasons = list(crop.seasons.all())
     soils = list(crop.soils.all())
     if lang == "ta":
-        sowing = ", ".join(f"{s.name} ({s.label()})" for s in seasons) if seasons else "இன்னும் பதிவு செய்யவில்லை"
-        best = [s.get_soil_display() for s in soils if s.fit == CropSoil.Fit.BEST]
-        suitable = [s.get_soil_display() for s in soils if s.fit == CropSoil.Fit.SUITABLE]
+        sowing = ", ".join(f"{localize.tr(s.name, lang)} ({s.label()})" for s in seasons) if seasons else "இன்னும் பதிவு செய்யவில்லை"
+        best = [localize.tr(s.get_soil_display(), lang) for s in soils if s.fit == CropSoil.Fit.BEST]
+        suitable = [localize.tr(s.get_soil_display(), lang) for s in soils if s.fit == CropSoil.Fit.SUITABLE]
         soil_text = ""
         if best:
             soil_text += "சிறந்த மண்: " + ", ".join(best) + ". "
@@ -433,16 +447,21 @@ def _privacy_request(text: str) -> bool:
     return _has(text, *priv_words) and _has(text, *priv_targets)
 
 
-def answer(question: str):
-    """Return {reply, intent, suggestions, links} for one plain-text question. Never writes to the database."""
+def answer(question: str, lang: str = None):
+    """Return {reply, intent, suggestions, links} for one plain-text question. Never writes to the database.
+
+    If ``lang`` is passed (e.g. the website is in Tamil), the answer uses that language even when the
+    question is typed in English. Otherwise the question's script decides the language.
+    """
     original = question or ""
     text = re.sub(r"\s+", " ", original).strip().lower()
+    detected = "ta" if _is_tamil_question(text, original) else "en"
+    lang = lang if lang in ("en", "ta") else detected
     if not text:
-        return welcome()
+        return welcome(lang)
     if len(text) > MAX_QUESTION:
-        return _result(f"Please keep your question under {MAX_QUESTION} characters and try again.", "too_long")
-
-    lang = "ta" if _is_tamil_question(text, original) else "en"
+        return _result(f"Please keep your question under {MAX_QUESTION} characters and try again.",
+                       "too_long", lang=lang)
 
     if len(text) <= 30 and (_has(text, "hi", "hello", "hey", "vanakkam", "namaskar", "namaste",
                                    "வணக்கம்") or text == "good morning"):

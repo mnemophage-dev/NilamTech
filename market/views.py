@@ -16,7 +16,7 @@ from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.views.generic import FormView, TemplateView
 
-from . import chatbot, otp, ratelimit, sms
+from . import chatbot, localize, otp, ratelimit, sms
 from .districts import TN_DISTRICTS
 from .forms import (DataRequestForm, FarmerEditForm, FarmerRegistrationForm, OTPForm, PhoneStartForm,
                     normalise_phone)
@@ -140,7 +140,8 @@ def resend_otp(request, pk):
              PhoneVerification.PURPOSE_ACCOUNT: "account",
              PhoneVerification.PURPOSE_EDIT: "edit"}.get(purpose, "register")
     if not ratelimit.allow(request, scope):
-        return HttpResponse("Too many requests. Please wait and try again.", status=429)
+        return HttpResponse(localize.tr("Too many requests. Please wait and try again.",
+                                        getattr(request, "nt_lang", "en")), status=429)
     farmer = Farmer.objects.filter(phone=verification.phone).first()
     new_verification, _ = otp.issue(
         verification.phone, purpose, action=verification.action,
@@ -374,27 +375,33 @@ class AssistantView(TemplateView):
     """
     template_name = "market/assistant.html"
 
+    def _lang(self):
+        return getattr(self.request, "nt_lang", "en")
+
     def get(self, request, *args, **kwargs):
         question = request.GET.get("q", "").strip()
         return self._page(question)
 
     def post(self, request, *args, **kwargs):
+        lang = self._lang()
         if not ratelimit.allow(request, "assistant"):
+            message = localize.tr("Too many questions right now. Please wait a minute and try again.", lang)
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
-                return JsonResponse({"reply": "Too many questions right now. Please wait a minute and try again.",
-                                     "intent": "rate_limited", "suggestions": [], "links": []}, status=429)
-            return HttpResponse("Too many questions right now. Please wait a minute and try again.", status=429)
+                return JsonResponse({"reply": message, "intent": "rate_limited",
+                                     "suggestions": [], "links": []}, status=429)
+            return HttpResponse(message, status=429)
         question = request.POST.get("message", "").strip()
-        result = chatbot.answer(question)
+        result = chatbot.answer(question, lang)
         if request.headers.get("x-requested-with") == "XMLHttpRequest":
             return JsonResponse(result)
         return self._page(question, result)
 
     def _page(self, question, result=None):
+        lang = self._lang()
         context = {
-            "welcome": chatbot.welcome(),
+            "welcome": chatbot.welcome(lang),
             "question": question,
-            "result": result or (chatbot.answer(question) if question else chatbot.welcome()),
+            "result": result or (chatbot.answer(question, lang) if question else chatbot.welcome(lang)),
         }
         return render(self.request, self.template_name, context)
 

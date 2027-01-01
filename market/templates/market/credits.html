@@ -1,14 +1,21 @@
-{% load static %}<!doctype html>
-<html lang="en">
+{% load static i18n_tags %}<!doctype html>
+<html lang="{{ nt_lang|default:'en' }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Credits - NilamTech</title>
-  <link rel="stylesheet" href="{% static 'market/style.css' %}">
+  <link rel="stylesheet" href="{% static 'market/style.css' %}?v=7">
 </head>
 <body class="bare">
   <main>
+    <p class="credits-lang">
+      {% if nt_lang == 'ta' %}
+      <a href="{% lang_url 'en' %}" hreflang="en" lang="en">Switch to English</a>
+      {% else %}
+      <a href="{% lang_url 'ta' %}" hreflang="ta" lang="ta">தமிழ் (Tamil)</a>
+      {% endif %}
+    </p>
     <h1>NilamTech</h1>
     <p>NilamTech is a college project built by team <strong>supernova.</strong> &mdash; Team 44, Envision 2026 &mdash; from Loyola-ICAM College of Engineering.</p>
     <p>It forecasts harvest-time prices from public Tamil Nadu mandi data and sends plain SMS alerts to farmers. It is not a government service and has no connection with ICAR, AgMarknet or any ministry. The forecasts are statistical estimates, not guarantees.</p>
