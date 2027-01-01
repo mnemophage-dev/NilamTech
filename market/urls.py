@@ -13,6 +13,7 @@ urlpatterns = [
     path("staff/farmers/", staff.farmers),
     path("staff/messages/", staff.messages),
     path("staff/data/", staff.data),
+    path("staff/data/run-forecasts/", staff.run_forecasts_now),
     path("staff/data/<int:pk>/", staff.review),
 
     path("", views.HomeView.as_view(), name="home"),

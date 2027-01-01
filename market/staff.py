@@ -3,7 +3,9 @@ import hashlib, hmac, math, secrets, tempfile, time
 from datetime import date, timedelta
 from decimal import Decimal
 from functools import wraps
+from io import StringIO
 from pathlib import Path
+from urllib.parse import urlencode
 
 import pyotp
 from django.conf import settings
@@ -11,6 +13,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.core.validators import validate_email
 from django.db import transaction
@@ -18,6 +21,7 @@ from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from . import ratelimit
 from .crop_profiles import load_profiles
@@ -410,15 +414,38 @@ def data(request):
     approved, rejected = request.GET.get("approved", ""), request.GET.get("rejected", "")
     if approved.isdigit():
         message = (f"Batch #{approved} approved and saved to the crop database. "
-                   "Run python manage.py run_forecasts to update forecasts and picks.")
+                   "Press Run forecasts now to update forecasts and picks.")
     elif rejected.isdigit():
         message = f"Batch #{rejected} rejected. Nothing in the crop database was changed."
+    if request.GET.get("forecast") == "1":
+        run = ForecastRun.objects.first()
+        if run:
+            picks = Recommendation.objects.filter(run=run).count()
+            message = (f"Forecasts refreshed. Latest run uses data through "
+                       f"{run.data_through:%b %Y} and has {picks} pick{'' if picks == 1 else 's'}.")
+        else:
+            message = "Forecasts refreshed."
+    forecast_error = request.GET.get("forecast_error", "")[:500]
+    if forecast_error:
+        error = f"Forecast run failed: {forecast_error}"
     batches = PendingBatch.objects.filter(status="pending").select_related("created_by").defer("rows")
     recent = (PendingBatch.objects.exclude(status="pending").select_related("created_by", "reviewed_by")
               .defer("rows")[:10])
     latest_month = (date.today().replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
     return page(request, "data", error=error, message=message, manual=manual, crops=sorted(GROWTH_DAYS),
                 districts=TN_DISTRICTS, batches=batches, recent=recent, latest_month=latest_month)
+
+
+@staff_only()
+@require_POST
+def run_forecasts_now(request):
+    """Run the forecast pipeline from the staff Crop data page."""
+    out = StringIO()
+    try:
+        call_command("run_forecasts", workers=1, stdout=out)
+    except Exception as exc:  # noqa: BLE001 - show the error to the admin
+        return redirect("/staff/data/?" + urlencode({"forecast_error": str(exc)[:500]}))
+    return redirect("/staff/data/?forecast=1")
 
 
 @staff_only()

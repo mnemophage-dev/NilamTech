@@ -169,6 +169,13 @@
 {% elif page == "data" %}
   <h1>Crop data</h1>
   <p class="lead">Upload AgMarknet files or enter a single edge-case row. Everything is cleaned and shown for preview first; nothing enters the live crop database until an admin approves it.</p>
+  <section class="staffbox">
+    <h2>Refresh forecasts</h2>
+    <p class="muted">After approving a crop-data batch, press this button to rebuild forecasts, picks and SMS content from the saved data. It can take up to a minute.</p>
+    <form method="post" action="/staff/data/run-forecasts/">{% csrf_token %}
+      <button class="btn" type="submit">Run forecasts now</button>
+    </form>
+  </section>
   <div class="staffgrid">
     <section class="staffbox">
       <h2>Upload AgMarknet CSV</h2>
@@ -238,7 +245,7 @@
   </table></div>
   {% endif %}
 
-  <p class="muted">After approving a batch, run <code>python manage.py run_forecasts</code> to refresh forecasts, picks and SMS content.</p>
+  <p class="muted">After approving a batch, use the <strong>Run forecasts now</strong> button at the top of this page to refresh forecasts, picks and SMS content.</p>
 
 {% elif page == "review" %}
   <h1>Review batch #{{ batch.pk }}</h1>
@@ -259,7 +266,7 @@
     <button class="btn btn--ghost" type="submit" name="decision" value="reject">Reject</button>
     <a class="btn btn--ghost" href="/staff/data/">Back without saving</a>
   </form>
-  <p class="muted">Approving creates missing crops, updates matching crop + district + month records, and adds sowing/soil profiles for new crops. It does not run forecasts automatically.</p>
+  <p class="muted">Approving creates missing crops, updates matching crop + district + month records, and adds sowing/soil profiles for new crops. It does not run forecasts automatically; after approving, press <strong>Run forecasts now</strong> on the Crop data page.</p>
 
   {% if sample %}
   <div class="tablewrap"><table class="stafftable">

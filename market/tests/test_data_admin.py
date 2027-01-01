@@ -1,10 +1,11 @@
 from datetime import date, timedelta
 from decimal import Decimal
+from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
 
-from market.models import Crop, CropSeason, MarketRecord, PendingBatch
+from market.models import Crop, CropSeason, ForecastRun, MarketRecord, PendingBatch
 from market.tests.utils import make_staff, signed_in_client
 
 CROP = "Ragi(Finger Millet)"
@@ -38,6 +39,37 @@ class DataAccessTests(TestCase):
             r = c.get("/staff/data/")
             self.assertEqual(r.status_code, 200)
             self.assertContains(r, "Crop data")
+            self.assertContains(r, "Run forecasts now")
+
+    def test_anonymous_cannot_trigger_forecasts(self):
+        r = Client().post("/staff/data/run-forecasts/")
+        self.assertRedirects(r, "/staff/login/", fetch_redirect_response=False)
+
+
+class RunForecastsButtonTests(TestCase):
+    def setUp(self):
+        self.user, _ = make_staff("data@example.com", "data")
+        self.client = signed_in_client(self.user)
+
+    def test_get_is_not_allowed(self):
+        self.assertEqual(self.client.get("/staff/data/run-forecasts/").status_code, 405)
+
+    @mock.patch("market.staff.call_command")
+    def test_button_runs_the_forecast_command_and_reports_success(self, call_command):
+        run = ForecastRun.objects.create(data_through=date(2026, 12, 1), horizon_months=12)
+        r = self.client.post("/staff/data/run-forecasts/")
+        self.assertRedirects(r, "/staff/data/?forecast=1", fetch_redirect_response=False)
+        call_command.assert_called_once()
+        self.assertEqual(call_command.call_args.args[0], "run_forecasts")
+        self.assertEqual(call_command.call_args.kwargs["workers"], 1)
+        r = self.client.get("/staff/data/?forecast=1")
+        self.assertContains(r, "Forecasts refreshed.")
+        self.assertContains(r, f"{run.data_through:%b %Y}")
+
+    @mock.patch("market.staff.call_command", side_effect=RuntimeError("not enough data"))
+    def test_failure_is_shown_on_the_data_page(self, _call):
+        r = self.client.post("/staff/data/run-forecasts/", follow=True)
+        self.assertContains(r, "Forecast run failed: not enough data")
 
 
 class ManualEntryTests(TestCase):
