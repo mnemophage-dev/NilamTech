@@ -44,6 +44,34 @@
   <a href="{% url 'market:assistant' %}"><span>Ask the assistant</span><small>Help in Tamil or English</small></a>
 </nav>
 
+<section class="access" id="login" aria-labelledby="login-h">
+  <div class="container">
+    <div class="access__head">
+      <h2 id="login-h">Login and registration</h2>
+      <p>Choose how you want to sign in.</p>
+    </div>
+    <div class="access-grid">
+      <article class="access-card">
+        <h3>Farmer login</h3>
+        <p>Manage your SMS alerts, edit your details, or delete your data using your registered mobile number.</p>
+        <div class="btn-row">
+          <a class="btn" href="{% url 'market:data_request' %}">Farmer login</a>
+          <a class="btn btn--ghost" href="{% url 'market:edit_start' %}">Edit my details</a>
+        </div>
+        <p class="access-card__alt">New farmer? <a href="{% url 'market:register' %}">Register for SMS alerts</a></p>
+      </article>
+      <article class="access-card">
+        <h3>Staff login</h3>
+        <p>For NilamTech team members. Sign in with your email, password and authenticator code.</p>
+        <div class="btn-row">
+          <a class="btn" href="/staff/login/">Staff login</a>
+        </div>
+        <p class="access-card__alt">Got an invite code? <a href="/staff/join/">Staff sign up (invite code)</a></p>
+      </article>
+    </div>
+  </div>
+</section>
+
 <div class="container"><figure class="photo-slot photo-slot--wide"><span>Photo placeholder</span><figcaption>Paddy fields in Tamil Nadu</figcaption></figure></div>
 
 <section class="principle" aria-label="The idea behind NilamTech">

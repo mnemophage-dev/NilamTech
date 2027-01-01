@@ -47,6 +47,20 @@ class LanguageSwitchTests(LocalisationTestMixin, TestCase):
         tag = html[html.rfind("<a", 0, start):html.index(">", start)]
         self.assertIn('href="/?lang=ta"', tag)
 
+    def test_home_has_farmer_and_staff_login_and_signup_links(self):
+        r = self.client.get("/")
+        for text, href in (("Farmer login", 'href="/account/"'),
+                           ("Edit my details", 'href="/account/edit/"'),
+                           ("Staff login", 'href="/staff/login/"'),
+                           ("Staff sign up (invite code)", 'href="/staff/join/"'),
+                           ("Register for SMS alerts", 'href="/register/"')):
+            self.assertContains(r, text)
+            self.assertContains(r, href)
+        r = self.client.get("/?lang=ta")
+        self.assertContains(r, "விவசாயி உள்நுழைவு")
+        self.assertContains(r, "பணியாளர் உள்நுழைவு")
+        self.assertContains(r, "அழைப்புக் குறியீடு உள்ளதா?")
+
 
 class PublicPageTranslationTests(LocalisationTestMixin, ChatbotFixtureMixin, TestCase):
     def setUp(self):

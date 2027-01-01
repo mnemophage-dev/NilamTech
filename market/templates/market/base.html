@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;700&family=Noto+Sans+Tamil:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="{% static 'market/style.css' %}?v=7">
+  <link rel="stylesheet" href="{% static 'market/style.css' %}?v=8">
 </head>
 <body>
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -87,6 +87,14 @@
             </ul></li>
           <li><a href="{% url 'market:assistant' %}"{% if request.resolver_match.url_name == 'assistant' %} aria-current="page"{% endif %}>Assistant</a></li>
           <li><a href="{% url 'market:terms' %}"{% if request.resolver_match.url_name == 'terms' %} aria-current="page"{% endif %}>Terms</a></li>
+          <li class="has-sub"><a href="{% url 'market:data_request' %}">Login</a>
+            <ul class="sub">
+              <li><a href="{% url 'market:data_request' %}">Farmer login</a></li>
+              <li><a href="{% url 'market:edit_start' %}">Edit my details</a></li>
+              <li><a href="/staff/login/">Staff login</a></li>
+              <li><a href="/staff/join/">Staff sign up (invite code)</a></li>
+              <li><a href="{% url 'market:register' %}">Register for SMS alerts</a></li>
+            </ul></li>
           <li><a class="nav-cta" href="{% url 'market:register' %}">Get SMS alerts</a></li>
         </ul>
       </nav>

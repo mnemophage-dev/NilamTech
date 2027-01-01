@@ -619,6 +619,23 @@ table.picks tbody tr:nth-child(even) { background: var(--light); }
 .footer-section { background: #10251a; border-top: 6px solid var(--gold); }
 @media (hover: hover) { .services a:hover { background: #10251a; color: #fff; } }
 
+/* ---------- login / registration cards ---------- */
+.access { padding-block: .5rem 1.5rem; }
+.access__head { margin-bottom: .75rem; }
+.access__head h2 { margin: 0 0 .2rem; }
+.access__head p { margin: 0; color: var(--muted); }
+.access-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.access-card { background: var(--white); border: 1px solid var(--line); border-top: 5px solid var(--gov); border-radius: var(--radius); padding: 1.1rem 1.2rem; }
+.access-card h3 { margin: 0 0 .4rem; }
+.access-card p { margin: 0 0 .6rem; }
+.access-card .btn-row { margin-top: .8rem; }
+.access-card__alt { margin: .9rem 0 0; font-size: .9rem; color: var(--muted); }
+.access-card__alt a { color: var(--brand-accent); font-weight: 700; }
+@media (max-width: 640px) {
+  .access-grid { grid-template-columns: 1fr; }
+  .access-card .btn-row .btn { width: auto; flex: 1 1 14rem; }
+}
+
 /* Photo placeholders: replace each <figure> contents with <img src="..." alt="..."> */
 .photo-slot { margin: 1rem 0; aspect-ratio: 4 / 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem; text-align: center; padding: .5rem; border: 2px dashed var(--line); background: var(--light); color: var(--muted); }
 .photo-slot span { font-weight: 700; }
