@@ -61,9 +61,17 @@ class StylesheetAndScriptTests(TestCase):
 
     def test_dark_and_high_contrast_themes_are_defined(self):
         css = self._asset("market/style.css")
-        for marker in ('html[data-theme="dark"]', 'html[data-contrast="high"]'):
+        for marker in ('html[data-theme="dark"]', 'html[data-contrast="high"]',
+                       'html[data-contrast="high"][data-theme="dark"]'):
             self.assertIn(marker, css)
         self.assertIn("prefers-reduced-motion: reduce", css)
+
+    def test_high_contrast_does_not_rely_on_colour_alone(self):
+        css = self._asset("market/style.css")
+        # links underlined, distinct border styles for state, focus ring, and dark variant overrides
+        for token in ("text-decoration: underline !important", "border-style: dashed",
+                      ":focus-visible", "html[data-contrast=\"high\"][data-theme=\"dark\"] .btn:hover"):
+            self.assertIn(token, css)
 
     def test_script_wires_all_display_controls(self):
         js = self._asset("market/app.js")

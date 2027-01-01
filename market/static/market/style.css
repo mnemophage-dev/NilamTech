@@ -463,79 +463,6 @@ html[data-theme="dark"] {
 }
 html[data-theme="dark"] .brand__mark .mark-bg { fill: #2a5740; }
 
-html[data-contrast="high"] {
-  color-scheme: light;
-  --navy: #000; --navy-dark: #000; --green: #000; --green-dark: #000;
-  --saffron: #ffd400; --ink: #000; --muted: #000; --line: #000; --light: #fff; --white: #fff;
-  --heading: #000; --link: #0000cc; --brand-accent: #000;
-  --field-bg: #fff; --field-border: #000; --row-hover: #fff;
-  --hover-bg: #fff; --checked-bg: #fff;
-  --callout-bg: #fff; --callout-danger-bg: #fff; --callout-green-bg: #fff;
-  --badge-good-bg: #fff; --badge-good-fg: #000;
-  --badge-best-bg: #fff; --badge-best-fg: #000;
-  --badge-suit-bg: #fff; --badge-suit-fg: #000;
-  --pill-ok-bg: #fff; --pill-ok-fg: #000; --pill-ok-line: #000;
-  --pill-bad-bg: #fff; --pill-bad-fg: #000; --pill-bad-line: #000;
-  --track: #fff; --positive: #004d1a; --danger: #a00000;
-  --shadow: none;
-  --font-head: "Arial", "Noto Sans Tamil", sans-serif;
-  --font-body: "Arial", "Noto Sans Tamil", sans-serif;
-}
-html[data-contrast="high"] body { background: #fff; color: #000; }
-html[data-contrast="high"] a { color: #0000cc; text-decoration: underline; }
-html[data-contrast="high"] .brand__mark .mark-bg { fill: #000; }
-html[data-contrast="high"] .btn,
-html[data-contrast="high"] .btn--saffron { background: #000 !important; color: #fff !important; border: 2px solid #000 !important; }
-html[data-contrast="high"] .btn:hover { background: #ffd400 !important; color: #000 !important; border-color: #000 !important; }
-html[data-contrast="high"] .btn--ghost { background: #fff !important; color: #000 !important; border-color: #000 !important; }
-html[data-contrast="high"] .btn--ghost:hover { background: #000 !important; color: #fff !important; }
-html[data-contrast="high"] .cta .btn--ghost { background: #fff !important; color: #000 !important; border-color: #fff !important; }
-html[data-contrast="high"] .nav-cta { background: #ffd400 !important; color: #000 !important; border: 1px solid #000; }
-html[data-contrast="high"] .top-header,
-html[data-contrast="high"] .navsection,
-html[data-contrast="high"] .page-banner { border-bottom: 2px solid #000; }
-html[data-contrast="high"] .tablecard, html[data-contrast="high"] .card, html[data-contrast="high"] .hero__panel,
-html[data-contrast="high"] .chart, html[data-contrast="high"] .tabs, html[data-contrast="high"] .staffbox,
-html[data-contrast="high"] .staffcard, html[data-contrast="high"] .stat, html[data-contrast="high"] .assistant-result,
-html[data-contrast="high"] .chat-panel, html[data-contrast="high"] .picker, html[data-contrast="high"] .filters,
-html[data-contrast="high"] .toc a, html[data-contrast="high"] .assistant-suggestions a,
-html[data-contrast="high"] .chat-chips button, html[data-contrast="high"] .stafftable td,
-html[data-contrast="high"] .example td, html[data-contrast="high"] .terms-scroll,
-html[data-contrast="high"] .checks label, html[data-contrast="high"] .agree { border: 2px solid #000; }
-html[data-contrast="high"] .footer-section,
-html[data-contrast="high"] .cta { background: #000 !important; color: #fff; }
-html[data-contrast="high"] .footer-section a,
-html[data-contrast="high"] .footer-section h2,
-html[data-contrast="high"] .cta h2,
-html[data-contrast="high"] .cta p { color: #fff; }
-html[data-contrast="high"] .footer-section a { text-decoration: underline; }
-html[data-contrast="high"] .picks thead th,
-html[data-contrast="high"] .stafftable th { background: #000; color: #fff; border-bottom: 2px solid #fff; }
-html[data-contrast="high"] .callout,
-html[data-contrast="high"] .error-summary { border: 2px solid #000 !important; border-left-width: 6px !important; }
-html[data-contrast="high"] .field input, html[data-contrast="high"] .field select,
-html[data-contrast="high"] .picker .field select, html[data-contrast="high"] .filters select,
-html[data-contrast="high"] .staffform input, html[data-contrast="high"] .staffform select,
-html[data-contrast="high"] .assistant-form input, html[data-contrast="high"] .chat-form input {
-  border: 2px solid #000 !important; background: #fff !important; color: #000 !important;
-}
-html[data-contrast="high"] .muted, html[data-contrast="high"] .footnote, html[data-contrast="high"] .help,
-html[data-contrast="high"] .sub-note, html[data-contrast="high"] .crop-entry__facts dt,
-html[data-contrast="high"] .crop-entry .ta, html[data-contrast="high"] .stat__label,
-html[data-contrast="high"] .stat__note, html[data-contrast="high"] .staffcard p,
-html[data-contrast="high"] .hero__data, html[data-contrast="high"] .hero__note,
-html[data-contrast="high"] .hero__pick-meta { color: #000; }
-html[data-contrast="high"] .hero__pick { color: #000; }
-html[data-contrast="high"] .rank,
-html[data-contrast="high"] .steps li::before { color: #000; }
-html[data-contrast="high"] .heading::before { background: #000; }
-html[data-contrast="high"] .hero__panel .eyebrow,
-html[data-contrast="high"] .eyebrow { color: #000; }
-html[data-contrast="high"] :focus-visible { outline: 4px solid #000; outline-offset: 2px; box-shadow: 0 0 0 6px #ffd400; }
-html[data-contrast="high"] .cta :focus-visible,
-html[data-contrast="high"] .footer-section :focus-visible { outline-color: #ffd400; box-shadow: 0 0 0 2px #fff; }
-html[data-contrast="high"] .reveal { opacity: 1 !important; transform: none !important; }
-
 /* ---------- reusable animation helpers ---------- */
 .js .reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s ease; transition-delay: var(--d, 0s); }
 .js .reveal--left { transform: translateX(-20px); }
@@ -686,3 +613,257 @@ table.picks tbody tr:nth-child(even) { background: var(--light); }
   .utility .a11y { order: 3; width: 100%; flex-wrap: wrap; }
 }
 @media (max-width: 760px) { .photo-slot--wide { aspect-ratio: 16 / 9; min-height: 0; } }
+
+/* ---------- high contrast (light + dark) ----------
+   Designed for low vision and colour-blind readers:
+   - pure black/white surfaces, AAA-level text contrast, thick borders, no gradients or shadows;
+   - colour is never the only signal: links are underlined, states use inverse fills, border styles
+     (solid vs dashed/double), weights and text labels; charts differ by dash pattern and stroke width;
+   - the Dark mode button chooses the dark high-contrast variant when High contrast is on.
+   This block is last so it overrides every portal theme rule. */
+html[data-contrast="high"] {
+  color-scheme: light;
+  --navy: #000; --navy-dark: #000; --green: #000; --green-dark: #000;
+  --saffron: #000; --ink: #000; --muted: #000; --line: #000; --light: #fff; --white: #fff;
+  --heading: #000; --link: #0000cc; --brand-accent: #000;
+  --field-bg: #fff; --field-border: #000; --row-hover: #fff;
+  --hover-bg: #ffd400; --checked-bg: #fff;
+  --callout-bg: #fff; --callout-danger-bg: #fff; --callout-green-bg: #fff;
+  --badge-good-bg: #000; --badge-good-fg: #fff;
+  --badge-best-bg: #000; --badge-best-fg: #fff;
+  --badge-suit-bg: #fff; --badge-suit-fg: #000;
+  --pill-ok-bg: #000; --pill-ok-fg: #fff; --pill-ok-line: #000;
+  --pill-bad-bg: #fff; --pill-bad-fg: #000; --pill-bad-line: #000;
+  --track: #fff; --positive: #000; --danger: #000;
+  --hc-bg: #fff; --hc-fg: #000;
+  --hc-accent-bg: #000; --hc-accent-fg: #fff; --hc-accent: #ffd400;
+  --hc-focus: #000; --hc-halo: #ffd400; --hc-link: #0000cc;
+  --shadow: none;
+}
+html[data-contrast="high"][data-theme="dark"] {
+  color-scheme: dark;
+  --navy: #000; --navy-dark: #000; --green: #000; --green-dark: #000;
+  --saffron: #ffd400; --ink: #fff; --muted: #fff; --line: #fff; --light: #000; --white: #000;
+  --heading: #fff; --link: #ffd400; --brand-accent: #ffd400;
+  --field-bg: #000; --field-border: #fff; --row-hover: #000;
+  --hover-bg: #ffd400; --checked-bg: #000;
+  --callout-bg: #000; --callout-danger-bg: #000; --callout-green-bg: #000;
+  --badge-good-bg: #ffd400; --badge-good-fg: #000;
+  --badge-best-bg: #ffd400; --badge-best-fg: #000;
+  --badge-suit-bg: #000; --badge-suit-fg: #fff;
+  --pill-ok-bg: #fff; --pill-ok-fg: #000; --pill-ok-line: #fff;
+  --pill-bad-bg: #000; --pill-bad-fg: #ffd400; --pill-bad-line: #ffd400;
+  --track: #000; --positive: #fff; --danger: #ffd400;
+  --hc-bg: #000; --hc-fg: #fff;
+  --hc-accent-bg: #ffd400; --hc-accent-fg: #000; --hc-accent: #ffd400;
+  --hc-focus: #ffd400; --hc-halo: #fff; --hc-link: #ffd400;
+  --shadow: none;
+}
+
+/* base typography, links and focus */
+html[data-contrast="high"] body { background: var(--hc-bg) !important; color: var(--hc-fg) !important; line-height: 1.75; }
+html[data-contrast="high"] a { color: var(--hc-link) !important; text-decoration: underline !important; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+html[data-contrast="high"] a:hover { color: var(--hc-fg) !important; text-decoration-thickness: 3px; }
+html[data-contrast="high"] h1, html[data-contrast="high"] h2, html[data-contrast="high"] h3,
+html[data-contrast="high"] h4 { color: var(--hc-fg) !important; letter-spacing: 0; }
+html[data-contrast="high"] ::selection { background: #ffd400; color: #000; }
+html[data-contrast="high"] :focus-visible { outline: 4px solid var(--hc-focus) !important; outline-offset: 3px !important; box-shadow: 0 0 0 7px var(--hc-halo) !important; }
+html[data-contrast="high"] .skip-link { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; border: 2px solid var(--hc-fg) !important; border-radius: 0; }
+html[data-contrast="high"] .reveal { opacity: 1 !important; transform: none !important; }
+
+/* utility bar and language slider */
+html[data-contrast="high"] .utility { background: #000 !important; color: #fff !important; border-bottom: 2px solid var(--hc-fg); }
+html[data-contrast="high"] .utility a, html[data-contrast="high"] .utility .lang-switch { color: #fff !important; }
+html[data-contrast="high"] .utility a:hover { color: #ffd400 !important; }
+html[data-contrast="high"] .utility .tool-btn,
+html[data-contrast="high"] .utility .textsize button { color: #fff !important; background: #000 !important; border: 2px solid #fff !important; border-radius: 0 !important; font-weight: 700; }
+html[data-contrast="high"] .utility .tool-btn:hover,
+html[data-contrast="high"] .utility .textsize button:hover { background: #ffd400 !important; color: #000 !important; border-color: #ffd400 !important; }
+html[data-contrast="high"] .utility .tool-btn[aria-pressed="true"] { background: #ffd400 !important; color: #000 !important; border-color: #ffd400 !important; text-decoration: underline !important; }
+html[data-contrast="high"] .lang-switch i { background: #ffd400 !important; border: 2px solid #fff !important; }
+html[data-contrast="high"] .lang-switch i::after { background: #000 !important; border: 1px solid #fff; }
+
+/* header and navigation */
+html[data-contrast="high"] .top-header { background: var(--hc-bg) !important; border-bottom: 2px solid var(--hc-fg); }
+html[data-contrast="high"] .brand__name, html[data-contrast="high"] .brand__name span,
+html[data-contrast="high"] .brand__tag { color: var(--hc-fg) !important; }
+html[data-contrast="high"] .brand__mark .mark-bg { fill: #000 !important; }
+html[data-contrast="high"] .navsection { background: #000 !important; border: 0 !important; border-bottom: 4px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .menu > li > a,
+html[data-contrast="high"] .nav-toggle { color: #fff !important; font-weight: 700; }
+html[data-contrast="high"] .menu > li > a:hover,
+html[data-contrast="high"] .menu > li > a[aria-current="page"] { color: #000 !important; background: #ffd400 !important; text-decoration: underline !important; }
+html[data-contrast="high"] .nav-toggle { background: #000 !important; border: 2px solid #fff !important; border-radius: 0 !important; }
+html[data-contrast="high"] .nav-cta { background: #ffd400 !important; color: #000 !important; border: 2px solid #fff !important; text-decoration: underline !important; }
+html[data-contrast="high"] .nav-cta:hover { background: #fff !important; color: #000 !important; }
+html[data-contrast="high"] .sub { background: #000 !important; border: 2px solid #fff !important; }
+html[data-contrast="high"] .sub a { color: #fff !important; background: #000 !important; }
+html[data-contrast="high"] .sub a:hover { color: #000 !important; background: #ffd400 !important; padding-left: 1.3rem; }
+
+/* buttons */
+html[data-contrast="high"] .btn,
+html[data-contrast="high"] .btn--saffron,
+html[data-contrast="high"] .chat-launch { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; border: 2px solid var(--hc-fg) !important; border-radius: 0 !important; font-weight: 700; text-decoration: none !important; box-shadow: none !important; }
+html[data-contrast="high"] .btn:hover,
+html[data-contrast="high"] .chat-launch:hover { background: #ffd400 !important; color: #000 !important; border-color: #000 !important; text-decoration: underline !important; }
+html[data-contrast="high"][data-theme="dark"] .btn:hover,
+html[data-contrast="high"][data-theme="dark"] .chat-launch:hover { background: #fff !important; color: #000 !important; border-color: #ffd400 !important; }
+html[data-contrast="high"] .btn--ghost { background: transparent !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .btn--ghost:hover { background: var(--hc-fg) !important; color: var(--hc-bg) !important; border-color: var(--hc-fg) !important; }
+html[data-contrast="high"] .cta .btn--ghost { background: transparent !important; color: #fff !important; border-color: #fff !important; }
+html[data-contrast="high"] .cta .btn--ghost:hover { background: #fff !important; color: #000 !important; border-color: #fff !important; }
+
+/* surfaces and cards */
+html[data-contrast="high"] .hero { background: var(--hc-bg) !important; border-bottom: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .hero__panel,
+html[data-contrast="high"] .card,
+html[data-contrast="high"] .tablecard,
+html[data-contrast="high"] .picker,
+html[data-contrast="high"] .tabs,
+html[data-contrast="high"] .chart,
+html[data-contrast="high"] .staffbox,
+html[data-contrast="high"] .staffcard,
+html[data-contrast="high"] .stat,
+html[data-contrast="high"] .filters,
+html[data-contrast="high"] .assistant-result,
+html[data-contrast="high"] .chat-panel,
+html[data-contrast="high"] .terms-scroll,
+html[data-contrast="high"] .step,
+html[data-contrast="high"] .review,
+html[data-contrast="high"] .access-card { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; border-radius: 0 !important; box-shadow: none !important; }
+html[data-contrast="high"] .hero__panel,
+html[data-contrast="high"] .card,
+html[data-contrast="high"] .tablecard,
+html[data-contrast="high"] .staffcard,
+html[data-contrast="high"] .access-card { border-top: 6px solid var(--hc-accent-bg) !important; }
+html[data-contrast="high"] .section--light { background: var(--hc-bg) !important; border-top: 2px solid var(--hc-fg); border-bottom: 2px solid var(--hc-fg); }
+html[data-contrast="high"] .page-banner { background: var(--hc-bg) !important; border-bottom: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .services a { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; border: 2px solid var(--hc-fg) !important; border-bottom-width: 6px !important; border-radius: 0 !important; text-decoration: none !important; }
+html[data-contrast="high"] .services a small { color: inherit !important; }
+html[data-contrast="high"] .services a:hover { background: #ffd400 !important; color: #000 !important; border-color: #000 !important; text-decoration: underline !important; }
+html[data-contrast="high"][data-theme="dark"] .services a:hover { border-color: #fff !important; }
+html[data-contrast="high"] .heading::before { background: var(--hc-fg) !important; height: 4px; width: 40px; }
+html[data-contrast="high"] .heading h2 { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; border-left: 8px solid var(--hc-fg) !important; padding: .6rem 1rem; }
+
+/* muted text, labels and emphasis */
+html[data-contrast="high"] .muted, html[data-contrast="high"] .footnote, html[data-contrast="high"] .help,
+html[data-contrast="high"] .sub-note, html[data-contrast="high"] .crop-entry__facts dt,
+html[data-contrast="high"] .crop-entry .ta, html[data-contrast="high"] .stat__label,
+html[data-contrast="high"] .stat__note, html[data-contrast="high"] .stat__value,
+html[data-contrast="high"] .staffcard p, html[data-contrast="high"] .hero__data,
+html[data-contrast="high"] .hero__note, html[data-contrast="high"] .hero__pick-meta,
+html[data-contrast="high"] .hero__empty, html[data-contrast="high"] .page-banner p,
+html[data-contrast="high"] .crumbs, html[data-contrast="high"] .crumbs a,
+html[data-contrast="high"] .access__head p, html[data-contrast="high"] .access-card__alt,
+html[data-contrast="high"] .tabs__list small, html[data-contrast="high"] .step__intro,
+html[data-contrast="high"] .checks .empty-note, html[data-contrast="high"] .review dt,
+html[data-contrast="high"] .chart figcaption, html[data-contrast="high"] .assistant-q,
+html[data-contrast="high"] .stafftable caption, html[data-contrast="high"] .chat-msg.is-typing,
+html[data-contrast="high"] .bare .small, html[data-contrast="high"] .progress li,
+html[data-contrast="high"] .crop-entry__facts dd, html[data-contrast="high"] .updates li { color: var(--hc-fg) !important; }
+html[data-contrast="high"] .muted a, html[data-contrast="high"] .access-card__alt a,
+html[data-contrast="high"] .crumbs a { color: var(--hc-link) !important; text-decoration: underline !important; }
+html[data-contrast="high"] .eyebrow, html[data-contrast="high"] .hero__panel .eyebrow,
+html[data-contrast="high"] .updates__date, html[data-contrast="high"] .rank,
+html[data-contrast="high"] .steps li::before { color: var(--hc-fg) !important; }
+html[data-contrast="high"] .hero__pick { color: var(--hc-fg) !important; }
+html[data-contrast="high"] .gain strong, html[data-contrast="high"] .hero__pick-gain { color: var(--hc-fg) !important; text-decoration: underline; text-decoration-thickness: 2px; }
+html[data-contrast="high"] dl.glossary dt { color: var(--hc-fg) !important; }
+html[data-contrast="high"] .bare { background: var(--hc-bg) !important; color: var(--hc-fg) !important; }
+html[data-contrast="high"] .bare p, html[data-contrast="high"] .bare h1 { color: var(--hc-fg) !important; }
+
+/* tables, bars and status badges */
+html[data-contrast="high"] table.picks th, html[data-contrast="high"] table.picks td,
+html[data-contrast="high"] .stafftable th, html[data-contrast="high"] .stafftable td,
+html[data-contrast="high"] .example th, html[data-contrast="high"] .example td { border: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] table.picks th, html[data-contrast="high"] .picks thead th,
+html[data-contrast="high"] .stafftable th { background: var(--hc-fg) !important; color: var(--hc-bg) !important; }
+html[data-contrast="high"] .picks td, html[data-contrast="high"] .picks .crop,
+html[data-contrast="high"] .picks .crop small, html[data-contrast="high"] .example td,
+html[data-contrast="high"] .stafftable td { color: var(--hc-fg) !important; }
+html[data-contrast="high"] table.picks tbody tr:nth-child(even) { background: transparent !important; }
+html[data-contrast="high"] table.picks tbody tr:hover { background: transparent !important; box-shadow: inset 0 0 0 4px var(--hc-focus); }
+html[data-contrast="high"] .bar { background: transparent !important; border: 2px solid var(--hc-fg) !important; height: 12px; border-radius: 0 !important; }
+html[data-contrast="high"] .bar i { background: var(--hc-fg) !important; border-radius: 0 !important; }
+html[data-contrast="high"] .fit, html[data-contrast="high"] .assistant-badge,
+html[data-contrast="high"] .status-pill { border: 2px solid var(--hc-fg) !important; border-radius: 0 !important; font-weight: 700 !important; }
+html[data-contrast="high"] .fit--best { background: var(--hc-fg) !important; color: var(--hc-bg) !important; border-style: solid !important; }
+html[data-contrast="high"] .fit--suitable { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border-style: dashed !important; }
+html[data-contrast="high"] .assistant-badge { background: var(--hc-fg) !important; color: var(--hc-bg) !important; }
+html[data-contrast="high"] .status-pill { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border-style: dashed !important; }
+html[data-contrast="high"] .status-pill--delivered, html[data-contrast="high"] .status-pill--sent { background: var(--hc-fg) !important; color: var(--hc-bg) !important; border-style: solid !important; }
+html[data-contrast="high"] .status-pill--failed, html[data-contrast="high"] .status-pill--undelivered,
+html[data-contrast="high"] .status-pill--canceled { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border-style: dashed !important; border-width: 3px !important; }
+html[data-contrast="high"] .callout, html[data-contrast="high"] .error-summary { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; border-left: 10px solid var(--hc-fg) !important; border-radius: 0 !important; }
+html[data-contrast="high"] .callout--danger, html[data-contrast="high"] .error-summary { border-left-style: double !important; border-left-width: 12px !important; }
+html[data-contrast="high"] .callout--green { border-left-style: solid !important; }
+html[data-contrast="high"] .callout strong, html[data-contrast="high"] .callout p,
+html[data-contrast="high"] .error-summary p { color: var(--hc-fg) !important; }
+
+/* forms, checkboxes, wizard and tabs */
+html[data-contrast="high"] input:not([type=checkbox]):not([type=radio]):not([type=hidden]),
+html[data-contrast="high"] select, html[data-contrast="high"] textarea { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; border-radius: 0 !important; }
+html[data-contrast="high"] input::placeholder, html[data-contrast="high"] textarea::placeholder { color: var(--hc-fg) !important; opacity: .85; }
+html[data-contrast="high"] .checks label, html[data-contrast="high"] .agree { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; border-radius: 0 !important; }
+html[data-contrast="high"] .checks label:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
+html[data-contrast="high"] .checks label:has(input:checked), html[data-contrast="high"] .agree:has(input:checked) { border: 3px solid var(--hc-fg) !important; outline: 2px dashed var(--hc-fg); outline-offset: -7px; }
+html[data-contrast="high"] .checks input, html[data-contrast="high"] .agree input { accent-color: var(--hc-accent-bg) !important; width: 1.3rem; height: 1.3rem; }
+html[data-contrast="high"] .tabs__list { background: var(--hc-bg) !important; border-bottom: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .tabs__list button { color: var(--hc-fg) !important; background: var(--hc-bg) !important; font-weight: 700; }
+html[data-contrast="high"] .tabs__list button[aria-selected="true"] { background: var(--hc-fg) !important; color: var(--hc-bg) !important; text-decoration: underline !important; }
+html[data-contrast="high"] .tabs__list button:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
+html[data-contrast="high"] .progress li::before, html[data-contrast="high"] .progress li::after { background: var(--hc-fg) !important; height: 2px; }
+html[data-contrast="high"] .progress .dot { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .progress li.is-current .dot { border-width: 4px !important; font-weight: 700; }
+html[data-contrast="high"] .progress li.is-done .dot { background: var(--hc-fg) !important; color: var(--hc-bg) !important; border-color: var(--hc-fg) !important; }
+html[data-contrast="high"] .wizard__nav { background: var(--hc-bg) !important; border-top: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .staffnav { border-bottom: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .staffnav a { color: var(--hc-fg) !important; text-decoration: underline !important; }
+html[data-contrast="high"] .staffnav a:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
+html[data-contrast="high"] .staffnav__who { color: var(--hc-fg) !important; }
+html[data-contrast="high"] .staffcode { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px dashed var(--hc-fg) !important; }
+html[data-contrast="high"] .photo-slot { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px dashed var(--hc-fg) !important; }
+html[data-contrast="high"] .toc a, html[data-contrast="high"] .assistant-suggestions a { color: var(--hc-fg) !important; text-decoration: underline !important; border: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .toc a:hover, html[data-contrast="high"] .assistant-suggestions a:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
+
+/* charts: solid historical line vs dashed forecast, thicker strokes and text */
+html[data-contrast="high"] .chart .hist { stroke: var(--hc-fg) !important; stroke-width: 3.5; }
+html[data-contrast="high"] .chart .fc { stroke: var(--hc-fg) !important; stroke-width: 3.5; stroke-dasharray: 5 6; }
+html[data-contrast="high"] .chart .band { fill: var(--hc-fg) !important; opacity: .12 !important; }
+html[data-contrast="high"] .chart .grid line { stroke: var(--hc-fg) !important; opacity: .45; }
+html[data-contrast="high"] .chart .now { stroke: var(--hc-fg) !important; stroke-width: 2; stroke-dasharray: 2 3; }
+html[data-contrast="high"] .chart .dot { fill: var(--hc-fg) !important; }
+html[data-contrast="high"] .chart text, html[data-contrast="high"] .tabs__panel svg text { fill: var(--hc-fg) !important; font-weight: 700; }
+html[data-contrast="high"] .tabs__panel svg { background: var(--hc-bg) !important; border: 2px solid var(--hc-fg); }
+html[data-contrast="high"] .tabs__panel .pl { stroke: var(--hc-fg) !important; stroke-width: 4; }
+html[data-contrast="high"] .tabs__panel .pg { stroke: var(--hc-fg) !important; stroke-width: 4; stroke-dasharray: 5 5; }
+html[data-contrast="high"] .tabs__panel .ps { stroke: var(--hc-fg) !important; stroke-width: 4; stroke-dasharray: 2 4; }
+html[data-contrast="high"] .tabs__panel .pd { fill: var(--hc-fg) !important; }
+
+/* chat widget */
+html[data-contrast="high"] .chat-panel__head { background: var(--hc-fg) !important; color: var(--hc-bg) !important; border-bottom: 2px solid var(--hc-fg); }
+html[data-contrast="high"] .chat-panel__head strong, html[data-contrast="high"] .chat-panel__head span,
+html[data-contrast="high"] .chat-close { color: var(--hc-bg) !important; }
+html[data-contrast="high"] .chat-close { border: 2px solid var(--hc-bg) !important; padding: 0 .35rem; font-weight: 700; }
+html[data-contrast="high"] .chat-msg { border-radius: 0 !important; }
+html[data-contrast="high"] .chat-msg--bot { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .chat-msg--user { background: var(--hc-fg) !important; color: var(--hc-bg) !important; border: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .chat-links a { color: var(--hc-link) !important; }
+html[data-contrast="high"] .chat-chips, html[data-contrast="high"] .chat-form { border-top: 2px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .chat-chips button { background: var(--hc-bg) !important; color: var(--hc-fg) !important; border: 2px solid var(--hc-fg) !important; border-radius: 0 !important; font-weight: 700; }
+html[data-contrast="high"] .chat-chips button:hover { background: var(--hc-accent-bg) !important; color: var(--hc-accent-fg) !important; }
+
+/* CTA and footer stay black with white text in both high-contrast variants */
+html[data-contrast="high"] .cta, html[data-contrast="high"] .footer-section { background: #000 !important; color: #fff !important; border-color: var(--hc-fg) !important; }
+html[data-contrast="high"] .cta { border-top: 4px solid var(--hc-fg); }
+html[data-contrast="high"] .footer-section { border-top: 6px solid var(--hc-fg) !important; }
+html[data-contrast="high"] .cta h2, html[data-contrast="high"] .cta p,
+html[data-contrast="high"] .footer-section h2, html[data-contrast="high"] .footer-section p,
+html[data-contrast="high"] .footer-section a, html[data-contrast="high"] .cta a,
+html[data-contrast="high"] .footer-bottom, html[data-contrast="high"] .footer-bottom a,
+html[data-contrast="high"] .footer-bottom .quiet { color: #fff !important; }
+html[data-contrast="high"] .footer-section a, html[data-contrast="high"] .cta a { text-decoration: underline !important; }
+html[data-contrast="high"] .footer-section a:hover, html[data-contrast="high"] .cta a:hover { color: #ffd400 !important; }
+html[data-contrast="high"] .footer-section h2 + .u { background: #ffd400 !important; height: 4px; width: 40px; }
+html[data-contrast="high"] .footer-bottom { border-top: 2px solid #fff !important; }
+html[data-contrast="high"] .footer-bottom .quiet { opacity: 1 !important; }
