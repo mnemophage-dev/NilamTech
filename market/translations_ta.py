@@ -514,13 +514,8 @@ TA = {
 
     # ---------- credits ----------
     "Credits - NilamTech": "பங்களிப்பாளர்கள் - NilamTech",
-    "NilamTech is a college project built by team": "NilamTech கல்லூரிப் பணியாக குழுவால் உருவாக்கப்பட்டது:",
-    "— Team 44, Envision 2026 — from Loyola-ICAM College of Engineering.": "— அணி 44, என்விஷன் 2026 — லயோலா-ஐகாம் பொறியியல் கல்லூரியிலிருந்து.",
     "It forecasts harvest-time prices from public Tamil Nadu mandi data and sends plain SMS alerts to farmers. It is not a government service and has no connection with ICAR, AgMarknet or any ministry. The forecasts are statistical estimates, not guarantees.": "இது பொது தமிழ்நாடு மண்டி தரவிலிருந்து அறுவடைக்கால விலைகளை முன்கணித்து, விவசாயிகளுக்கு எளிய SMS விழிப்பூட்டல்களை அனுப்புகிறது. இது அரசு சேவை அல்ல; ICAR, AgMarknet அல்லது எந்த அமைச்சகத்துடனும் தொடர்பில்லை. முன்கணிப்புகள் புள்ளிவிவர மதிப்பீடுகளே, உத்தரவாதங்கள் அல்ல.",
     "Team": "குழு",
-    "Sarvesh (Mechanical) — Team Leader": "சர்வேஷ் (இயந்திரவியல்) — குழுத் தலைவர்",
-    "Student mentor: Prince Arockiaraj (CSE-B)": "மாணவர் வழிகாட்டி: பிரின்ஸ் அரோக்கியராஜ் (CSE-B)",
-    "Faculty mentor: Dr. Santhi Mary Antony A": "ஆசிரியர் வழிகாட்டி: டாக்டர் சாந்தி மேரி ஆன்டனி ஏ",
     "Back to NilamTech": "NilamTech-க்குத் திரும்பு",
 
     # ---------- districts ----------
