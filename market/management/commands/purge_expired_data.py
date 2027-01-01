@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
+from market.alerts import alert_on_failure
 from market.models import (AdminInvite, DeletionRecord, Farmer, PhoneVerification, RateLimitBucket,
                            SMSLog)
 
@@ -19,6 +20,10 @@ class Command(BaseCommand):
         parser.add_argument("--dry-run", action="store_true", help="report what would be deleted, delete nothing")
 
     def handle(self, *args, dry_run, **opts):
+        with alert_on_failure("purge"):
+            self._handle(*args, dry_run=dry_run, **opts)
+
+    def _handle(self, *args, dry_run, **opts):
         now = timezone.now()
         cutoff = now - timedelta(days=settings.SMS_RETENTION_DAYS)
         sms = SMSLog.objects.filter(sent_at__lt=cutoff)

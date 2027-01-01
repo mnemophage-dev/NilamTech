@@ -1,7 +1,5 @@
 import hmac
-import json
 import secrets
-import urllib.request
 from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
@@ -17,6 +15,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import FormView, TemplateView
 
 from . import chatbot, localize, otp, ratelimit, sms
+from .alerts import post_alert
 from .districts import TN_DISTRICTS
 from .forms import (DataRequestForm, FarmerEditForm, FarmerRegistrationForm, OTPForm, PhoneStartForm,
                     normalise_phone)
@@ -407,17 +406,8 @@ class AssistantView(TemplateView):
 
 
 def _post_alert(task, detail):
-    """Best-effort failure notification to ALERT_WEBHOOK_URL (Slack/Discord/your own endpoint)."""
-    url = settings.ALERT_WEBHOOK_URL
-    if not url:
-        return
-    body = json.dumps({"task": task, "error": detail[:2000]}).encode()
-    req = urllib.request.Request(url, data=body, headers={"Content-Type": "application/json"}, method="POST")
-    try:
-        with urllib.request.urlopen(req, timeout=5):
-            pass
-    except Exception:  # noqa: BLE001 - alerting must never break the task response
-        pass
+    """Best-effort failure notification to ALERT_WEBHOOK_URL (kept as a patchable view helper)."""
+    return post_alert(task, detail)
 
 
 def _task_guard(request):

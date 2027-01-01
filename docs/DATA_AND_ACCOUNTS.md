@@ -233,8 +233,9 @@ Deleting in the live database does **not** delete copies elsewhere. Handle them 
 - `requirements.txt` now includes the forecasting and Twilio packages, so the web service and cron jobs install
   everything they need. The monthly forecast/SMS commands can run as a Render Cron Job (or from a trusted PC/CI
   against the hosted `DATABASE_URL`); the HTTP task endpoints also exist (`POST /tasks/run-forecasts/`,
-  `/tasks/send-alerts/`, `/tasks/monthly/`) behind the same Bearer token. Failed task runs are reported to
-  `ALERT_WEBHOOK_URL` if set.
+  `/tasks/send-alerts/`, `/tasks/monthly/`) behind the same Bearer token. Failed task runs, failed cron commands
+  and failed SMS sends in `send_alerts` are reported best-effort to `ALERT_WEBHOOK_URL` if set (JSON with
+  `task`/`error` and Slack/Discord-ready `text`/`content`).
 - Set `TWILIO_STATUS_CALLBACK_URL` to `https://<host>/sms/status/` and the inbound webhook to
   `https://<host>/sms/inbound/` in Twilio so delivery status and STOP replies reach the app.
 - The hosted Neon database keeps its own backups/history beyond the 50-day window; configure Neon's history

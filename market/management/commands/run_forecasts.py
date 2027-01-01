@@ -4,6 +4,7 @@ import pandas as pd
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from market.alerts import alert_on_failure
 from market.crop_profiles import month_in_window
 from market.forecasting import METRICS, STATE_WIDE, build_recommendations, forecast_all
 from market.models import Crop, Forecast, ForecastRun, MarketRecord, Recommendation
@@ -41,6 +42,10 @@ class Command(BaseCommand):
                             help="also forecast arrivals for every district (slower; not used for advice)")
 
     def handle(self, *args, **o):
+        with alert_on_failure("run_forecasts"):
+            self._handle(*args, **o)
+
+    def _handle(self, *args, **o):
         rows = MarketRecord.objects.exclude(district="").values(
             "crop__name", "district", "month", "arrival_qty_mt", "modal_price")
         df = pd.DataFrame.from_records(rows)

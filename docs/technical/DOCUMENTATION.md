@@ -180,7 +180,7 @@ Settings are read from `.env` (loaded in `nilamtech/settings.py`). Never share t
 | `DATABASE_URL` | Neon pooled PostgreSQL URL (used on Render instead of `POSTGRES_*`; remote hosts default to `sslmode=require`) | unset |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | local PostgreSQL connection (or hosted without `DATABASE_URL`) | `nilamtech`, `nilamtech`, empty, `localhost`, `5432` |
 | `CRON_SECRET` | Bearer token for all `/tasks/*` POST endpoints (`purge-expired-data`, `run-forecasts`, `send-alerts`, `monthly`); all are disabled (404) when empty, and GET is rejected (405) | empty |
-| `ALERT_WEBHOOK_URL` | optional URL that receives a small JSON body (`{"task", "error"}`) when a scheduled task fails | empty |
+| `ALERT_WEBHOOK_URL` | optional URL that receives a small JSON body (`{"task", "error", "text", "content"}`; `text`/`content` fit Slack/Discord incoming webhooks) when a scheduled task or management command fails | empty |
 | `OTP_BACKEND` | `twilio` sends verification codes by SMS; `console` writes them to the log (local development); tests use `locmem` | `console` when `DEBUG=1`, else `twilio` |
 | `RENDER_EXTERNAL_URL` | set automatically by Render; its host is trusted for `ALLOWED_HOSTS` / CSRF | unset |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | Twilio login (also used to validate webhook signatures) | empty |
@@ -629,7 +629,10 @@ python manage.py send_alerts               # really sends (needs Twilio keys in 
   scheduler. The HTTP task endpoints are POST-only with `Authorization: Bearer <CRON_SECRET>`:
   `/tasks/purge-expired-data/`, `/tasks/run-forecasts/`, `/tasks/send-alerts/`, and `/tasks/monthly/`
   (`run_forecasts` then `send_alerts`). When `CRON_SECRET` is empty they return 404; failures return 500 and
-  `ALERT_WEBHOOK_URL` receives a JSON body `{"task", "error"}` (best-effort, no farmer data).
+  `ALERT_WEBHOOK_URL` receives a JSON body with `task`/`error` plus `text` (Slack) and `content` (Discord)
+  copies (best-effort, no farmer data). The management commands call the same alert helper on failure, and
+  `send_alerts` also alerts when any SMS send fails, so direct Render Cron Job runs without an HTTP endpoint
+  still report failures when `ALERT_WEBHOOK_URL` is set.
 - **Unsubscribe / deletion:** farmers can use `/account/` themselves: **Stop SMS** turns off `sms_consent` and
   keeps the account; **Delete my account and all data** stops SMS immediately, schedules erasure **14 days**
   later (`ACCOUNT_DELETION_GRACE_DAYS`) and gives a recovery link (plus a "Cancel a pending deletion" option on
@@ -1005,9 +1008,12 @@ Be upfront about these in the demo.
    Twilio logs and hosting backups still need an agreed deletion/retention process. Failed task runs alert
    `ALERT_WEBHOOK_URL` when configured. `requirements.txt` includes numpy/statsmodels/twilio/pyotp so the same
    code runs on the web service and in cron jobs.
-10. **Website pages are English only.** Only SMS and the assistant are bilingual: the assistant replies in
-   Tamil when the question is typed in Tamil script (or asks for Tamil). The rest of the site has no language
-   switch yet. The assistant (`/assistant/`) is rule-based and knows only the topics listed in
+10. **Public site localisation is a custom server-side catalog, not Django gettext.** Public pages, forms,
+    errors, assistant replies and dynamic text switch between English and Tamil with `?lang=ta|en` or the
+    `nt-lang` cookie (`market/localize.py`, `market/translations_ta.py`, `LanguageMiddleware`) and work without
+    JavaScript; staff pages stay English. Any new English string missing from `translations_ta.py` or its
+    patterns falls back to English, so translations must be updated with UI changes. SMS and the assistant follow
+    the site language. The assistant (`/assistant/`) is rule-based and knows only the topics listed in
    `market/chatbot.py` (registration help, picks, crops, how forecasts work, SMS, privacy/contact); it is not a
    general-purpose AI and cannot change accounts.
 11. **Display preferences are per browser/device** (`localStorage`), not per account, and the buttons need
@@ -1095,7 +1101,7 @@ adds `RENDER_EXTERNAL_URL` to `ALLOWED_HOSTS` / `CSRF_TRUSTED_ORIGINS` automatic
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | `https://nilamtech.onrender.com` plus any custom domain (comma-separated) |
 | `DATABASE_URL` | Neon **pooled** connection string, including `?sslmode=require` |
 | `CRON_SECRET` | random 32+ characters for the `/tasks/*` endpoints; keep it empty to disable them (404) |
-| `ALERT_WEBHOOK_URL` | optional Slack/Discord/HTTP endpoint for scheduled-task failure JSON alerts |
+| `ALERT_WEBHOOK_URL` | optional Slack/Discord/HTTP endpoint for scheduled-task and cron-command failure alerts (JSON with `task`, `error`, `text`, `content`) |
 | `OTP_BACKEND` | `twilio` in production (`console` only for local development) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` | needed on the web service for OTP SMS and webhook signature checks, and in the monthly cron job for `send_alerts` |
 | `TWILIO_MESSAGING_SERVICE_SID` or `TWILIO_FROM_NUMBER` | the sender for OTP and monthly SMS |
@@ -1147,7 +1153,7 @@ Enforce the 50-day SMS retention (and expired OTP/rate-limit cleanup) in one of 
   - Returns 404 when `CRON_SECRET` is empty (disabled), 403 for a missing/wrong token, and 405 for GET.
   - Returns `{"ok": true, "output": [...]}` with counts only, never message contents.
   - A failed command returns 500 with `{"ok": false, "error": ...}` and posts the error to `ALERT_WEBHOOK_URL`
-    if set.
+    if set. Direct cron commands (`render.yaml`) also post to `ALERT_WEBHOOK_URL` on failure.
 
 Check it by hand:
 

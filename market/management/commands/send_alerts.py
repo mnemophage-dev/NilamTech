@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
+from market.alerts import alert_on_failure, post_alert
 from market.models import Farmer, ForecastRun, SMSLog
 from market.picks import SMS_PICKS, picks_for
 from market.sms import build_message, send_sms
@@ -15,6 +16,10 @@ class Command(BaseCommand):
         parser.add_argument("--dry-run", action="store_true", help="print messages, send nothing")
 
     def handle(self, *args, dry_run, **opts):
+        with alert_on_failure("send_alerts"):
+            self._handle(*args, dry_run=dry_run, **opts)
+
+    def _handle(self, *args, dry_run, **opts):
         run = ForecastRun.objects.first()
         if not run:
             raise CommandError("No forecast run yet - run run_forecasts first")
@@ -47,4 +52,6 @@ class Command(BaseCommand):
                 SMSLog.objects.update_or_create(farmer=farmer, run=run, defaults={
                     "body": body, "status": "failed", "error": str(exc)[:1000]})
                 failed += 1
+        if failed:
+            post_alert("send_alerts", f"{failed} SMS send(s) failed (sent={sent}, skipped={skipped}).")
         self.stdout.write(self.style.SUCCESS(f"sent={sent} failed={failed} no-matching-crop={skipped}"))
