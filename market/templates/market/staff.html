@@ -55,14 +55,12 @@
 
 {% elif page == "join" %}
   <h1>Create admin account</h1>
-  <p class="lead">You need an invite code from an existing NilamTech admin. In your authenticator app choose &ldquo;Enter a setup key&rdquo; (time-based) and add this key:</p>
+  {% if stage == "account" and secret %}
+  <p class="lead">Invite accepted for <strong>{{ email }}</strong>. In your authenticator app choose &ldquo;Enter a setup key&rdquo; (time-based) and add this key:</p>
   <p><code class="staffcode">{{ secret }}</code></p>
   <form method="post" class="staffform" novalidate>
     {% csrf_token %}
-    <div class="field"><label for="id_code">Invite code</label>
-      <input id="id_code" type="text" name="code" autocomplete="off" required></div>
-    <div class="field"><label for="id_email">Email</label>
-      <input id="id_email" type="email" name="email" autocomplete="username" required></div>
+    <input type="hidden" name="step" value="account">
     <div class="field"><label for="id_password">Password</label>
       <input id="id_password" type="password" name="password" autocomplete="new-password" required>
       <p class="help">At least 8 characters. Avoid common words, your email and all-number passwords.</p></div>
@@ -70,6 +68,18 @@
       <input id="id_otp" type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required></div>
     <button class="btn" type="submit">Create my admin account</button>
   </form>
+  {% else %}
+  <p class="lead">You need an invite code from an existing NilamTech admin. Enter the code and the email address it was sent to. Your authenticator setup key appears once the code is verified.</p>
+  <form method="post" class="staffform" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="start">
+    <div class="field"><label for="id_code">Invite code</label>
+      <input id="id_code" type="text" name="code" autocomplete="off" required></div>
+    <div class="field"><label for="id_email">Email</label>
+      <input id="id_email" type="email" name="email" value="{{ email }}" autocomplete="username" required></div>
+    <button class="btn" type="submit">Continue</button>
+  </form>
+  {% endif %}
   <p class="staff-alt">Already set up? <a href="/staff/login/">Sign in</a></p>
 
 {% elif page == "admins" %}
@@ -78,7 +88,7 @@
   {% if code %}
   <div class="callout callout--green">
     <p><strong>Invite code for the new admin (shown only once):</strong> <code class="staffcode">{{ code }}</code></p>
-    <p>Send it to them separately. They open <code>/staff/join/</code> and enter this code, their email, a password and an authenticator code.</p>
+    <p>Send it to them separately. They open <code>/staff/join/</code>, enter this code and their email, then set up the authenticator key shown on the next step.</p>
   </div>
   {% endif %}
 

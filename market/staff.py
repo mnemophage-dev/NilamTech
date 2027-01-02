@@ -163,40 +163,88 @@ def forgot_password(request):
     return page(request, "forgot", error=error)
 
 
+JOIN_SESSION_KEYS = ("new_totp", "join_invite_pk", "join_email")
+
+
+def _clear_join_session(request):
+    for key in JOIN_SESSION_KEYS:
+        request.session.pop(key, None)
+
+
 @transaction.atomic
 def join(request):
     if request.user.is_authenticated and request.session.get("mfa") == request.user.pk:
         return redirect("/staff/")
-    secret = request.session.setdefault("new_totp", new_secret())
     error = ""
+    stage = "code"
+    email = ""
+    secret = ""
+
     if request.method == "POST":
         d = request.POST
-        email = d.get("email", "").strip().lower()
-        inv = AdminInvite.objects.select_for_update().filter(
-            code_hash=digest(d.get("code", "").strip()), email=email,
-            used_at=None, expires_at__gt=timezone.now()).first()
-        try:
+        if d.get("step") == "account":
+            # Step 2: only reachable after a valid invite code + matching email in step 1.
+            email = request.session.get("join_email", "")
+            invite_pk = request.session.get("join_invite_pk")
+            secret = request.session.get("new_totp", "")
+            inv = None
+            if secret and invite_pk and email:
+                inv = AdminInvite.objects.select_for_update().filter(
+                    pk=invite_pk, email=email, used_at=None, expires_at__gt=timezone.now()).first()
+            if not inv or not secret or User.objects.filter(username=email).exists():
+                _clear_join_session(request)
+                error = "Invite code or email is not valid."
+            else:
+                stage = "account"
+                try:
+                    step = totp_step(secret, d.get("otp", ""))
+                    if not step:
+                        raise ValidationError("Authenticator code is wrong.")
+                    password = d.get("password", "")
+                    validate_password(password, User(username=email, email=email))
+                    owner = inv.role == "owner"
+                    user = User.objects.create_user(email, email, password, is_staff=owner, is_superuser=owner)
+                    StaffProfile.objects.create(user=user, role=inv.role, totp_secret=secret, last_step=step)
+                    inv.used_at, inv.email = timezone.now(), ""
+                    inv.save(update_fields=["used_at", "email"])
+                    _clear_join_session(request)
+                    return redirect("/staff/login/")
+                except ValidationError as e:
+                    error = " ".join(e.messages)
+        else:
+            # Step 1: validate the invite code and bound email before revealing the authenticator key.
+            email = d.get("email", "").strip().lower()
+            inv = AdminInvite.objects.select_for_update().filter(
+                code_hash=digest(d.get("code", "").strip()), email=email,
+                used_at=None, expires_at__gt=timezone.now()).first()
             try:
-                validate_email(email)
-            except ValidationError:
-                raise ValidationError("Enter a valid email address.")
-            step = totp_step(secret, d.get("otp", ""))
-            if not inv or User.objects.filter(username=email).exists():
-                raise ValidationError("Invite code or email is not valid.")
-            if not step:
-                raise ValidationError("Authenticator code is wrong.")
-            password = d.get("password", "")
-            validate_password(password, User(username=email, email=email))
-            owner = inv.role == "owner"
-            user = User.objects.create_user(email, email, password, is_staff=owner, is_superuser=owner)
-            StaffProfile.objects.create(user=user, role=inv.role, totp_secret=secret, last_step=step)
-            inv.used_at, inv.email = timezone.now(), ""
-            inv.save(update_fields=["used_at", "email"])
-            del request.session["new_totp"]
-            return redirect("/staff/login/")
-        except ValidationError as e:
-            error = " ".join(e.messages)
-    return page(request, "join", error=error, secret=secret)
+                try:
+                    validate_email(email)
+                except ValidationError:
+                    raise ValidationError("Enter a valid email address.")
+                if not inv or User.objects.filter(username=email).exists():
+                    raise ValidationError("Invite code or email is not valid.")
+                secret = new_secret()
+                request.session["new_totp"] = secret
+                request.session["join_invite_pk"] = inv.pk
+                request.session["join_email"] = email
+                stage = "account"
+            except ValidationError as e:
+                _clear_join_session(request)
+                error = " ".join(e.messages)
+    else:
+        # Reloading step 2 is fine, but the key is only shown when a valid invite is still pending.
+        invite_pk = request.session.get("join_invite_pk")
+        email = request.session.get("join_email", "")
+        secret = request.session.get("new_totp", "")
+        if secret and invite_pk and email and AdminInvite.objects.filter(
+                pk=invite_pk, email=email, used_at=None, expires_at__gt=timezone.now()).exists():
+            stage = "account"
+        else:
+            _clear_join_session(request)
+            email = secret = ""
+
+    return page(request, "join", error=error, stage=stage, email=email, secret=secret)
 
 
 @staff_only()

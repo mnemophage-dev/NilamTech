@@ -64,13 +64,29 @@ class InviteAndSignInTests(TestCase):
         self.assertGreater(invite.expires_at, timezone.now())
         self.assertContains(r, "shown only once")
 
-        # Invitee opens the join page, gets a fresh authenticator key, and creates the account.
+        # Invitee opens the join page: no authenticator key is shown before the invite is verified.
         joiner = Client()
         r = joiner.get("/staff/join/")
+        self.assertEqual(r.status_code, 200)
+        self.assertNotContains(r, "staffcode")
+        self.assertNotContains(r, "Enter a setup key")
+        self.assertEqual(r.context["secret"], "")
+
+        # Bad invite code shows an error and still no authenticator key.
+        r = joiner.post("/staff/join/", {"step": "start", "code": "WRONG", "email": "data@example.com"})
+        self.assertContains(r, "Invite code or email is not valid")
+        self.assertNotContains(r, "staffcode")
+
+        # Valid code + email reveals the authenticator key once, then the account can be created.
+        r = joiner.post("/staff/join/", {"step": "start", "code": code, "email": "data@example.com"})
+        self.assertEqual(r.status_code, 200)
         invitee_secret = r.context["secret"]
+        self.assertTrue(invitee_secret)
+        self.assertContains(r, invitee_secret)
+        self.assertContains(r, "data@example.com")
         invitee_password = "Another-Strong-Pass-99!"
         r = joiner.post("/staff/join/", {
-            "code": code, "email": "data@example.com", "password": invitee_password,
+            "step": "account", "password": invitee_password,
             "otp": totp_now(invitee_secret)})
         self.assertRedirects(r, "/staff/login/", fetch_redirect_response=False)
         invite.refresh_from_db()
@@ -86,9 +102,10 @@ class InviteAndSignInTests(TestCase):
         again = Client()
         again.get("/staff/join/")
         r = again.post("/staff/join/", {
-            "code": code, "email": "data@example.com", "password": invitee_password, "otp": "123456"})
+            "step": "start", "code": code, "email": "data@example.com"})
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Invite code or email is not valid")
+        self.assertNotContains(r, "Enter a setup key")
 
         # The new data admin signs in from a different client with password + authenticator code.
         new_client = Client()
@@ -111,12 +128,22 @@ class InviteAndSignInTests(TestCase):
         invite.save(update_fields=["expires_at"])
         joiner = Client()
         r = joiner.get("/staff/join/")
-        secret = r.context["secret"]
-        r = joiner.post("/staff/join/", {"code": code, "email": "new@example.com",
-                                        "password": "Another-Strong-Pass-99!", "otp": totp_now(secret, offset=1)})
+        self.assertEqual(r.status_code, 200)
+        r = joiner.post("/staff/join/", {"step": "start", "code": code, "email": "new@example.com"})
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Invite code or email is not valid")
+        self.assertNotContains(r, "Enter a setup key")
         self.assertFalse(User.objects.filter(username="new@example.com").exists())
+
+    def test_account_step_is_rejected_without_a_verified_invite(self):
+        owner, _ = make_staff("owner@example.com", "owner")
+        c = Client()
+        r = c.post("/staff/join/", {
+            "step": "account", "password": "Another-Strong-Pass-99!", "otp": "123456"})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "Invite code or email is not valid")
+        self.assertNotContains(r, "Enter a setup key")
+        self.assertFalse(User.objects.filter(username="owner@example.com", is_staff=True).count() > 1)
 
     def test_creating_a_new_invite_invalidates_the_previous_unused_one(self):
         owner, _ = make_staff()
